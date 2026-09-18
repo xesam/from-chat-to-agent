@@ -139,3 +139,13 @@ code/      # 每一版的代码实现（v1 ~ v7）
 docs/      # 每一版对应的讲解文档
 skills/    # v7 用到的 Skill 示例文件
 ```
+
+## 扩展阅读
+
+完成主线教程之后，如果想了解一些相关的常见概念，可以看这三篇附录：
+
+- [CLAUDE.md / AGENTS.md 有什么用](docs/appendix/claude-agents-md.md) —— 这些文件如何进入 system prompt、MCP 工具如何让模型感知
+- [为什么缓存命中这么便宜？](docs/appendix/prompt-caching.md) —— 为什么 system prompt 稳定时请求变快、变便宜
+- [常见问题](docs/appendix/faq.md) —— 配置不生效、工具调不起来、Skill 冲突等实际问题的解法
+
+> 建议先跑通主线（v1 → v5），理解"怎么用"之后再看原理，会更有感觉。
