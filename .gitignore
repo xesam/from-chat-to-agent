@@ -3,10 +3,9 @@
 __pycache__/
 *.pyc
 superpowers/
-\.*
+.*
 !.gitignore
 !.gitkeep
 !.env.example
 mcp_demo.txt
-
 CLAUDE.md
