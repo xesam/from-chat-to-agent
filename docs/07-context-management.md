@@ -74,7 +74,7 @@ graph LR
     style R2 fill:#dcfce7
 ```
 
-压缩后，旧消息（红色）被删除，它们的摘要追加到 system 消息末尾，最近的消息（绿色）原样保留：
+压缩后，旧消息（红色）被删除，它们的摘要追加到 system 消息末尾，最近几轮的消息（绿色）原样保留：
 
 ```mermaid
 graph LR
@@ -120,28 +120,27 @@ if self.last_total_tokens > self.context_budget:
 
 `context_budget`（上下文预算）是我们自己定的阈值，要**明显小于**模型的上下文上限。原因是：上一次请求之后，历史里可能又加入了一条工具结果，这部分还没被计数；而且还要给模型的回复留出空间。
 
-### 压缩范围：保留最近几条，压缩其余的
+### 压缩范围：保留最近几轮，压缩其余的
 
-`keep_recent` 参数决定至少保留最近几条消息。演示里设为 4，正好是一次带工具调用的完整问答：
+压缩时不能按"条"随便切。一次用户提问往往对应好几条消息：
 
 1. 用户提问
 2. 模型请求工具
 3. 工具执行结果
 4. 模型回答
 
-还有一个细节：切分点必须落在**用户提问**上。一次提问往往对应好几条消息（提问、工具调用、工具结果、回答），如果从中间切开，保留区的第一条可能是一条没有提问的回复，也可能是一条找不到对应调用的工具结果。
+如果从中间切开，保留下来的第一条可能是一条没有提问的回答，也可能是一条找不到对应调用的工具结果。
 
-所以 v8 在每次 `run()` 时记下这次提问在历史中的位置，压缩时从某一次提问开始保留：
+所以 v8 按**轮**保存历史：每一轮是一个列表，以用户提问开头，后面跟着这次提问引出的工具调用、工具结果和最终回答。压缩时整轮保留或整轮压缩：
 
 ```python
-def _split_point(self) -> int:
-    for start in self.turn_starts:
-        if len(self.history) - start <= self.keep_recent:
-            return start
-    return self.turn_starts[-1] if self.turn_starts else 0
+self.turns: List[List[dict]] = []   # 每个元素是一轮对话
+
+old_turns = self.turns[:-self.keep_recent_turns]   # 要压缩的旧对话
+self.turns = self.turns[-self.keep_recent_turns:]  # 原样保留的最近几轮
 ```
 
-`self.turn_starts` 保存每次用户提问在 `history` 中的下标。压缩之后，被删掉的消息不再出现在历史里，这些下标要同步减去被删除的长度。
+`keep_recent_turns` 决定原样保留最近几轮，演示里设为 1，也就是只保留当前这一轮。它至少是 1，因为当前这一轮还在进行中，不能被压缩掉。
 
 ---
 
@@ -164,7 +163,7 @@ python code/v8_context_management.py truncate   # 截断，用来对比
 
 | | v4 `AgentLoop` | v8 `ContextManagedAgentLoop` |
 |------|------|------|
-| 对话历史 | `run()` 内的局部变量，每次从空开始 | `self.history`，跨多次 `run()` 保留 |
+| 对话历史 | `run()` 内的局部变量，每次从空开始 | `self.turns`，按轮保存，跨多次 `run()` 保留 |
 | system prompt | 基础提示 + 工具描述 | 基础提示 + 工具描述 + 旧对话摘要 |
 | 每次请求前 | 直接发送 | 先检查 token 用量，超出预算就压缩 |
 
@@ -174,42 +173,56 @@ python code/v8_context_management.py truncate   # 截断，用来对比
 
 ```python
 def run(self, user_message: str) -> str:
-    self.history.append({"role": "user", "content": user_message})
+    turn = [{"role": "user", "content": user_message}]
+    self.turns.append(turn)   # 新的一轮从用户提问开始
 
     for iteration in range(self.max_iterations):
         # 新增：发请求前检查历史是否超出预算
         if self.last_total_tokens > self.context_budget:
             self._compress()
 
-        messages = [{"role": "system", "content": self._build_system_prompt()}] + self.history
+        messages = [{"role": "system", "content": self._build_system_prompt()}] + self._history()
         response = self.client.chat.completions.create(...)
 
         # 新增：记录这次请求的 token 用量
         self.last_total_tokens = response.usage.total_tokens
         ...
+        turn.append(...)  # 模型回复、工具结果都追加到当前这一轮
 ```
 
-system 消息不存进 `self.history`，而是每次请求时用 `_build_system_prompt()` 重新拼。这样压缩后摘要变了，下一次请求自然就带上新摘要。
+`_history()` 把各轮展平成普通的消息列表，发给模型的格式和 v4 完全一样。system 消息不存进历史，而是每次请求时用 `_build_system_prompt()` 重新拼，这样压缩后摘要变了，下一次请求自然就带上新摘要。
 
-### _compress() 和 _summarize()：压缩旧消息
+### _compress() 和 _summarize()：压缩旧对话
 
 ```python
 def _compress(self):
-    split = self._split_point()
-    if split == 0:
-        return  # 没有可压缩的旧消息
+    old_turns = self.turns[:-self.keep_recent_turns]
+    if not old_turns:
+        return  # 只有当前这一轮，没有可压缩的旧对话
 
-    old_messages = self.history[:split]
-    self.history = self.history[split:]
-    self.turn_starts = [start - split for start in self.turn_starts if start >= split]
+    self.turns = self.turns[-self.keep_recent_turns:]
 
     if self.strategy == "summarize":
-        self.summary = self._summarize(old_messages)
-
-    self.last_total_tokens = 0
+        self.summary = self._summarize(old_turns)
 ```
 
-`_summarize()` 把旧消息拼成一段对话记录，连同**之前的摘要**一起发给模型，要求它输出一份新摘要。这样多次压缩时，摘要是不断合并更新的，而不是每次覆盖掉上一次的内容。
+`_summarize()` 把旧对话拼成一段对话记录，连同**之前的摘要**一起发给模型，要求它输出一份新摘要。这样多次压缩时，摘要是不断合并更新的，而不是每次覆盖掉上一次的内容。
+
+拼对话记录时，每条消息都标上来源：
+
+```python
+for turn in old_turns:
+    for i, message in enumerate(turn):
+        if i == 0:
+            source = "用户"
+        elif message["role"] == "assistant":
+            source = "助手"
+        else:
+            source = "工具结果"
+        lines.append(f"[{source}] {message['content']}")
+```
+
+这一步是必要的：v3 的约定里，工具结果也是以 `user` 角色发回模型的。如果直接用 `role` 当标签，摘要模型会把工具结果当成用户说的话。按轮保存之后，每轮第一条就是用户提问，其余的 `user` 消息都是工具结果，来源很容易区分。
 
 摘要用的 system prompt（`SUMMARY_PROMPT`）明确列出了必须保留的内容：用户的身份和偏好、已确认的事实、调用过哪些工具及传了什么参数和得到的结论、未完成的事项；同时要求只写对话里实际发生的事，不要推测。摘要的质量几乎完全取决于这段提示，你可以按自己的场景调整。
 
@@ -225,7 +238,7 @@ def _compress(self):
 4. 读 `03-agent-loop.md`
 5. "我叫什么名字？我希望你用什么格式回答？我们前面读过哪几篇文档？"
 
-为了让压缩尽快发生，演示把 `context_budget` 设成了 3000。真实场景里，模型的上下文窗口通常是十几万到上百万 token（如 128K、200K、1M），预算会按上限留出余量后再定。每读一篇文档，历史就会增加一两千 token。实测在读完第二篇、准备读第三篇时触发压缩，前 3 轮共 12 条消息被压缩成摘要。
+为了让压缩尽快发生，演示把 `context_budget` 设成了 3000。真实场景里，模型的上下文窗口通常是十几万到上百万 token（如 128K、200K、1M），预算会按上限留出余量后再定。每读一篇文档，历史就会增加一两千 token。实测在读完第二篇、准备读第三篇时触发压缩，前 3 轮对话被压缩成摘要。
 
 看最后一轮的回答：
 
@@ -234,8 +247,11 @@ def _compress(self):
 
 运行时加了 `verbose=True`，你能看到每次请求的输入 token 数、什么时候触发了压缩，以及生成的摘要内容。
 
-演示同时也暴露过一个真实问题：最早版本的 `SUMMARY_PROMPT` 只要求"保留工具结果的结论"，没有要求记录调用了哪个工具、传了什么参数。结果摘要把 `list_docs` 返回的文档列表写成了"已经读过全部文档"，最后一轮就答错了。补上"记录工具调用与参数"之后才稳定。这带来两个结论：
+演示同时也暴露过一个真实问题。最早的版本把消息直接按 `role` 标成 `[user]`、`[assistant]` 交给摘要模型，`SUMMARY_PROMPT` 也只要求"保留工具结果的结论"。结果摘要把 `list_docs` 返回的文档列表写成了"已经读过全部文档"，最后一轮就答错了。
 
+修正分两处：一是给每条消息标清来源（用户、助手、工具结果），二是要求摘要记录调用过哪些工具、传了什么参数。之后摘要能正确区分"项目里有哪些文档"和"读过哪些文档"。这带来三个结论：
+
+- 交给摘要模型的输入要标清每条消息的来源，否则它分不清哪些是用户说的、哪些是工具返回的
 - 摘要提示词要写清楚必须保留哪些事实，尤其是"做过什么动作"，而不只是"得出了什么结论"
 - 摘要终究是模型对历史的二次转述，会丢细节、也可能记错。重要结论应让 Agent 重新调用工具核对
 
@@ -261,8 +277,8 @@ A: 两个原因。一是检查时用的是上一次请求的 token 数，之后�
 **Q: 摘要会不会丢信息？**
 A: 会。摘要只保留要点，原文细节（比如工具返回的完整内容）会丢失；而且它由模型生成，是二次转述，也可能记错——演示中就出现过把"文档列表"记成"读过全部文档"的情况。如果后面需要原文或需要确认，模型应该再调用一次工具重新获取。这是用信息完整性换上下文空间。
 
-**Q: 如果最近几条消息本身就超出预算怎么办？**
-A: v8 处理不了这种情况，因为最近的消息会被原样保留。这时要从源头控制单条消息的长度，比如 v5 和 v8 的工具都会截断过长的内容。
+**Q: 如果最近几轮本身就超出预算怎么办？**
+A: v8 处理不了这种情况，因为最近几轮会被原样保留。这时要从源头控制单条消息的长度，比如 v5 和 v8 的工具都会截断过长的内容。
 
 **Q: 压缩会影响缓存吗？**
 A: 会。压缩后摘要变了、旧消息删除了，这一次请求的缓存会部分失效。但压缩之后历史稳定下来，后续请求又能继续命中缓存。

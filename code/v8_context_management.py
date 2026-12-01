@@ -4,7 +4,7 @@ v8: 上下文管理
 在 v4 AgentLoop 的基础上只新增一项能力：对话历史接近上下文预算时，自动压缩旧消息。
 - 对话历史跨多次 run() 保留（v4 每次 run() 都从空历史开始）
 - 用 API 返回的 token 用量判断历史是否超出预算
-- 超出预算时，把较早的消息压缩成一段摘要，放进 system prompt；最近几条消息原样保留
+- 超出预算时，把较早的几轮对话压缩成一段摘要，放进 system prompt；最近几轮原样保留
 
 运行方式：
   python code/v8_context_management.py            # 摘要压缩（默认）
@@ -30,7 +30,7 @@ SUMMARY_PROMPT = """你负责压缩对话历史。请把下面的旧对话（如
 - 调用过哪些工具、传了什么参数、得到的结论（只记结论，不要照抄原文）
 - 尚未完成的事项
 
-只写对话里实际发生的事。不要推测，不要补充对话中没有出现的列表、文件或结论。直接输出摘要正文，不要加开场白。"""
+只写对话里实际发生的事，不要推测。直接输出摘要正文，不要加开场白。"""
 
 
 class ContextManagedAgentLoop(AgentLoop):
@@ -38,8 +38,8 @@ class ContextManagedAgentLoop(AgentLoop):
     带上下文管理的 Agent 循环
 
     基于 v4 的 AgentLoop，增加：
-    - self.history：跨多次 run() 保留的对话历史（不含 system 消息）
-    - 每次请求后记录 token 用量，超出 context_budget 时压缩旧消息
+    - self.turns：按轮保存、跨多次 run() 保留的对话历史（不含 system 消息）
+    - 每次请求后记录 token 用量，超出 context_budget 时压缩较早的几轮
     - 两种压缩策略：summarize（摘要）和 truncate（直接丢弃）
     """
 
@@ -49,18 +49,22 @@ class ContextManagedAgentLoop(AgentLoop):
         functions: Dict[str, Callable],
         system_prompt: Optional[str] = None,
         context_budget: int = 3000,
-        keep_recent: int = 4,
+        keep_recent_turns: int = 1,
         strategy: str = "summarize",
         **kwargs
     ):
         super().__init__(tools, functions, system_prompt=system_prompt, **kwargs)
         self.context_budget = context_budget  # 历史超过这个 token 数就压缩
-        self.keep_recent = keep_recent        # 压缩时至少原样保留最近几条消息
+        self.keep_recent_turns = max(1, keep_recent_turns)  # 压缩时原样保留最近几轮，至少保留当前这一轮
         self.strategy = strategy
-        self.history: List[dict] = []
-        self.turn_starts: List[int] = []      # 每次用户提问在 history 中的位置
-        self.summary = ""                     # 被压缩掉的旧消息的摘要
+        # 按轮保存历史：每一轮 = 一次用户提问 + 之后的工具调用、工具结果和最终回答
+        self.turns: List[List[dict]] = []
+        self.summary = ""                     # 被压缩掉的旧对话的摘要
         self.last_total_tokens = 0            # 上一次请求的 total_tokens，近似当前历史大小
+
+    def _history(self) -> List[dict]:
+        """把各轮展平成发给模型的消息列表"""
+        return [message for turn in self.turns for message in turn]
 
     def _build_system_prompt(self) -> str:
         """system prompt = 基础提示 + 工具描述 + 旧对话摘要"""
@@ -74,15 +78,15 @@ class ContextManagedAgentLoop(AgentLoop):
 
     def run(self, user_message: str) -> str:
         """运行一轮用户对话。与 v4 不同，历史会保留到下一次 run()。"""
-        self.turn_starts.append(len(self.history))
-        self.history.append({"role": "user", "content": user_message})
+        turn = [{"role": "user", "content": user_message}]
+        self.turns.append(turn)
 
         for iteration in range(self.max_iterations):
             # 新增：发请求前检查历史是否超出预算
             if self.last_total_tokens > self.context_budget:
                 self._compress()
 
-            messages = [{"role": "system", "content": self._build_system_prompt()}] + self.history
+            messages = [{"role": "system", "content": self._build_system_prompt()}] + self._history()
 
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -94,10 +98,10 @@ class ContextManagedAgentLoop(AgentLoop):
             self.last_total_tokens = response.usage.total_tokens
             if self.verbose:
                 print(f"[上下文] 本次请求 {response.usage.prompt_tokens} 个输入 token，"
-                      f"历史 {len(self.history)} 条消息，预算 {self.context_budget}")
+                      f"历史 {len(self.turns)} 轮，预算 {self.context_budget}")
 
             content = response.choices[0].message.content
-            self.history.append({"role": "assistant", "content": content})
+            turn.append({"role": "assistant", "content": content})
 
             tool_call = extract_tool_call(content)
             if tool_call is None:
@@ -117,53 +121,51 @@ class ContextManagedAgentLoop(AgentLoop):
                 except Exception as e:
                     result = f"错误：工具执行失败 - {str(e)}"
 
-            self.history.append({
+            turn.append({
                 "role": "user",
                 "content": f"工具 {tool_name} 的执行结果：\n{result}\n\n请根据这个结果继续回答用户的问题。"
             })
 
         return f"错误：超过最大迭代次数（{self.max_iterations}），任务未完成"
 
-    def _split_point(self) -> int:
-        """
-        计算保留区的起点：从某一次用户提问开始，且保留的消息不少于 keep_recent 条。
-
-        只在用户提问处切分，是因为一次提问往往对应好几条消息（提问、工具调用、
-        工具结果、回答）。如果从中间切开，保留区的第一条可能是没有提问的回复，
-        或者没有对应调用的工具结果。
-        """
-        for start in self.turn_starts:
-            if len(self.history) - start <= self.keep_recent:
-                return start
-        return self.turn_starts[-1] if self.turn_starts else 0
-
     def _compress(self):
-        """把保留区之前的旧消息压缩掉"""
-        split = self._split_point()
-        if split == 0:
+        """
+        把最近 keep_recent_turns 轮之前的对话压缩掉。
+
+        按"轮"切分，是因为一次提问往往对应好几条消息（提问、工具调用、工具结果、回答）。
+        整轮保留或整轮压缩，就不会出现"没有提问的回答"或"找不到调用的工具结果"。
+        """
+        old_turns = self.turns[:-self.keep_recent_turns]
+        if not old_turns:
             if self.verbose:
-                print("[上下文] 超出预算，但没有可压缩的旧消息")
+                print("[上下文] 超出预算，但没有可压缩的旧对话")
             return
 
-        old_messages = self.history[:split]
-        self.history = self.history[split:]
-        self.turn_starts = [start - split for start in self.turn_starts if start >= split]
+        self.turns = self.turns[-self.keep_recent_turns:]
 
-        if self.strategy == "truncate":
-            if self.verbose:
-                print(f"[上下文] 超出预算，丢弃最早的 {len(old_messages)} 条消息")
-        else:
-            self.summary = self._summarize(old_messages)
-            if self.verbose:
-                print(f"[上下文] 超出预算，把最早的 {len(old_messages)} 条消息压缩成摘要：")
+        if self.strategy == "summarize":
+            self.summary = self._summarize(old_turns)
+
+        if self.verbose:
+            action = "压缩成摘要" if self.strategy == "summarize" else "丢弃"
+            print(f"[上下文] 超出预算，把最早的 {len(old_turns)} 轮对话{action}")
+            if self.strategy == "summarize":
                 print(f"{self.summary}\n[上下文] 摘要结束")
 
-        # 历史已经变短，下一次请求后会重新得到准确的 token 用量
-        self.last_total_tokens = 0
-
-    def _summarize(self, old_messages: List[dict]) -> str:
-        """单独请求一次模型，把旧消息（连同之前的摘要）合并成新摘要"""
-        transcript = "\n\n".join(f"[{m['role']}] {m['content']}" for m in old_messages)
+    def _summarize(self, old_turns: List[List[dict]]) -> str:
+        """单独请求一次模型，把旧对话（连同之前的摘要）合并成新摘要"""
+        # 工具结果在消息列表里也是 user 角色，这里标清每条消息的来源，避免摘要模型把工具结果当成用户说的话
+        lines = []
+        for turn in old_turns:
+            for i, message in enumerate(turn):
+                if i == 0:
+                    source = "用户"
+                elif message["role"] == "assistant":
+                    source = "助手"
+                else:
+                    source = "工具结果"
+                lines.append(f"[{source}] {message['content']}")
+        transcript = "\n\n".join(lines)
         if self.summary:
             transcript = f"[已有摘要]\n{self.summary}\n\n[需要压缩的旧对话]\n{transcript}"
 
@@ -237,7 +239,7 @@ if __name__ == "__main__":
         functions=FUNCTIONS,
         system_prompt="你是这个 AI Agent 教学项目的学习助手，回答要简洁。",
         context_budget=3000,  # 故意设得很小，让演示中很快触发压缩
-        keep_recent=4,
+        keep_recent_turns=1,
         strategy=strategy,
         verbose=True
     )
