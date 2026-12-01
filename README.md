@@ -47,7 +47,15 @@
 
 ### 1. 创建并激活 Python 虚拟环境
 
-需要 Python 3.9+。在项目根目录下：
+需要 Python 3.10+。先确认版本：
+
+```bash
+python3 --version   # 需要 3.10 或更高
+```
+
+> **注意**：macOS 自带的 `python3`（来自 Xcode Command Line Tools）通常是 3.9，版本不够。可以用 `brew install python@3.12` 或从 [python.org](https://www.python.org/downloads/) 安装新版本，再用新版本创建虚拟环境（如 `python3.12 -m venv .venv`）。
+
+版本确认无误后，在项目根目录下：
 
 ```bash
 python3 -m venv .venv
