@@ -120,11 +120,12 @@ python code/v1_hello_gpt.py
 | v5 | `code/v5_web_summarizer.py` | 把前面的能力组合成网页总结器 | [04-web-summarizer.md](docs/04-web-summarizer.md) |
 | v6 | `code/v6_mcp_agent.py` | 用统一协议接入外部工具 | [05-mcp-integration.md](docs/05-mcp-integration.md) |
 | v7 | `code/v7_agent_with_skills.py` | 给 Agent 增加可复用的行为模块 | [06-skills.md](docs/06-skills.md) |
+| v8 | `code/v8_context_management.py` | 对话历史过长时自动压缩 | [07-context-management.md](docs/07-context-management.md) |
 
 推荐顺序：
 
 - **主线必学**：`v1 → v2 → v3 → v4 → v5` —— 学完就理解了 Agent 的核心原理
-- **进阶扩展**：`v6 → v7` —— 学完就理解了工具接入和行为策略怎么模块化
+- **进阶扩展**：`v6 → v8` —— 学完就理解了工具接入和行为策略怎么模块化，以及对话历史变长后怎么管理
 
 学完主线之前，推荐先读 [docs/00-overview.md](docs/00-overview.md) 把整体脉络打通。
 
@@ -143,7 +144,7 @@ python code/v1_hello_gpt.py
 ## 项目结构
 
 ```
-code/      # 每一版的代码实现（v1 ~ v7）
+code/      # 每一版的代码实现（v1 ~ v8）
 docs/      # 每一版对应的讲解文档
 skills/    # v7 用到的 Skill 示例文件
 ```

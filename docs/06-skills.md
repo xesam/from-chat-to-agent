@@ -423,3 +423,13 @@ A: 不直接支持。但 LLM 在一次对话里可以连续调用 `activate_skil
 | v7 | Skill 机制 | v4 | `SkillManager`、`SkillEnabledAgentLoop` |
 
 每个版本只添加一个核心概念，核心框架保持稳定。
+
+---
+
+## 12. 下一步
+
+到目前为止，`AgentLoop.run()` 每次都从空历史开始。如果要让 Agent 连续对话，历史会越来越长，迟早超出模型的上下文上限。
+
+下一章，我们给 Agent 加上**上下文管理**：历史超出预算时，自动把旧消息压缩成摘要。
+
+继续：[第七章：上下文管理 →](./07-context-management.md)
