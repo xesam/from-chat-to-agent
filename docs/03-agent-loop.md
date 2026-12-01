@@ -9,7 +9,7 @@
 
 ---
 
-## 0. 先记住：为什么一定要有 v3？
+## 0. 为什么一定要有 v3？
 
 如果只看 `v2`，你可能会觉得：
 
@@ -141,8 +141,8 @@ from v2_with_functions import extract_tool_call, build_tools_prompt
 
 所以你可以把两版的关系理解成：
 
-- `v2`：教你“单次工具调用”是怎么工作的
-- `v3`：教你“把单次调用放进循环后，怎么变成 AgentLoop”
+- `v2`：演示“单次工具调用”是怎么工作的
+- `v3`：演示“把单次调用放进循环后，怎么变成 AgentLoop”
 
 ### AgentLoop 类实现
 

@@ -299,7 +299,7 @@ Skill 被激活后，如果不立即重建 `messages[0]`，会发生什么？
 
 #### 为什么这里是整体重写 `run()`，而不是小改一下？
 
-前面 v4、v5 都做到了"完全不改 v3 的 `AgentLoop`，直接拿来用"。到了 v6，你会发现 `SkillEnabledAgentLoop.run()` 几乎把 v3 循环体重写了一遍。原因是：
+前面 v4、v5 都做到了"完全不改 v3 的 `AgentLoop`，直接拿来用"。到了 v6，可以看到 `SkillEnabledAgentLoop.run()` 几乎把 v3 循环体重写了一遍。原因是：
 
 v3 的 `run()` 把「构造 messages」和「循环」写在同一个方法里，`messages[0]` 在进入循环前就定死了，循环内部没有留出任何可以替换系统消息的切入点。而 v6 恰恰需要在**循环中途**换掉 `messages[0]`。
 
