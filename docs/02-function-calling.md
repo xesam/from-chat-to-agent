@@ -34,7 +34,7 @@
 
 ## 1. 问题：LLM 无法执行操作
 
-v2 的对话系统有一个根本限制：GPT **只能生成文字**，不能执行任何操作。
+v1.2 的对话系统有一个根本限制：GPT **只能生成文字**，不能执行任何操作。
 
 ```mermaid
 graph LR
@@ -170,11 +170,11 @@ tools = [
 
 ---
 
-## 4. v3 代码讲解：手动实现 Function Calling
+## 4. v2 代码讲解：手动实现 Function Calling
 
-完整代码在 `code/v3_with_functions.py`，运行方式：
+完整代码在 `code/v2_with_functions.py`，运行方式：
 ```bash
-python code/v3_with_functions.py
+python code/v2_with_functions.py
 ```
 
 ### 核心函数 1：构建工具描述 Prompt
@@ -295,7 +295,7 @@ A: 教学目的。手动实现能让你理解原理，且适用于任何对话 A
 
 ## 6. 下一步
 
-v3 实现了单次函数调用，但现实中一个任务可能需要**多次**调用不同函数。
+v2 实现了单次函数调用，但现实中一个任务可能需要**多次**调用不同函数。
 
 下一章，我们学习 **Agent 循环**：构建一个能自主决策、反复调用工具直到完成任务的系统。
 

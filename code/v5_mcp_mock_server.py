@@ -1,5 +1,5 @@
 """
-v6 补充：纯 Python 的 Mock MCP Server
+v5 补充：纯 Python 的 Mock MCP Server
 
 这是一个教学用的最小 MCP Server 实现，用来演示 MCP 协议本身。
 全程纯 Python，不依赖任何外部运行时。
@@ -14,11 +14,11 @@ v6 补充：纯 Python 的 Mock MCP Server
 
 运行方式：
 1. 启动 Mock Server（在一个终端）：
-   python code/v6_mcp_mock_server.py
+   python code/v5_mcp_mock_server.py
 
-2. 修改 v6_mcp_agent.py 连接到这个 Mock Server（在另一个终端）：
+2. 修改 v5_mcp_agent.py 连接到这个 Mock Server（在另一个终端）：
    # 替换 mcp.connect() 的 command 参数为：
-   command=["python", "code/v6_mcp_mock_server.py"]
+   command=["python", "code/v5_mcp_mock_server.py"]
 """
 
 import sys

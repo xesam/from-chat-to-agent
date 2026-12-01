@@ -16,7 +16,7 @@
 - 不依赖厂商提供的原生 `tools` / `function calling` / `agents` / `skills` 特性
 - 全部能力都通过 **system prompt + 消息历史 + Python 代码 + 循环控制** 拼出来
 
-为什么这样做？因为很多人用 Agent 框架做出过东西，但说不清这些热门词汇背后到底是什么机制。这个项目的目标，就是让你从代码层面看清——也就是把开头那四条结论逐一在代码里验证出来：v3 拆 tool，v4 拆 loop，v6 拆 MCP，v7 拆 Skill。
+为什么这样做？因为很多人用 Agent 框架做出过东西，但说不清这些热门词汇背后到底是什么机制。这个项目的目标，就是让你从代码层面看清——也就是把开头那四条结论逐一在代码里验证出来：v2 拆 tool，v3 拆 loop，v5 拆 MCP，v6 拆 Skill。
 
 整个项目像一张"教学版剖面图"。
 
@@ -30,7 +30,7 @@
 
 那为什么这里要绕远路？因为原生参数把过程封装掉了，你看不到中间发生了什么。绕一遍之后你会清楚：所谓"模型调用工具"，从头到尾只是**模型输出文本、你的程序解析文本**。理解了这层，你再用原生参数时才知道它替你做了什么。
 
-同理，v6 的 MCP 客户端、v7 的 Skill 机制也都是手写的最小实现，用来看清协议和机制本身，而不是用来替代成熟的 SDK 和框架。
+同理，v5 的 MCP 客户端、v6 的 Skill 机制也都是手写的最小实现，用来看清协议和机制本身，而不是用来替代成熟的 SDK 和框架。
 
 ## 适合谁
 
@@ -97,12 +97,12 @@ LLM_MODEL=glm-4-plus
 
 **换厂商怎么办？** 只要厂商提供 OpenAI 兼容的对话 API，把这 3 个值改掉就行 —— 这就是项目"不绑定某一家厂商"的真正含义。比如换成 DeepSeek、Moonshot、OpenAI 本家，只用改 base_url、key、模型名。
 
-> **提示**：v3 之后会要求模型按特定 JSON 格式输出工具调用。如果你用的模型指令遵循能力较弱（比如 `glm-4-flash`），可能会偶尔不按格式输出导致工具调不起来。换成更强的模型（如 `glm-4-plus`）通常能解决。
+> **提示**：v2 之后会要求模型按特定 JSON 格式输出工具调用。如果你用的模型指令遵循能力较弱（比如 `glm-4-flash`），可能会偶尔不按格式输出导致工具调不起来。换成更强的模型（如 `glm-4-plus`）通常能解决。
 
 ### 4. 跑第一版
 
 ```bash
-python code/v1_hello_gpt.py
+python code/v1_1_hello_gpt.py
 ```
 
 看到模型回复 + token 数，说明环境通了。然后按学习路线一版一版往下走。
@@ -113,18 +113,19 @@ python code/v1_hello_gpt.py
 
 | 版本 | 文件 | 这一版只新增了什么 | 对应文档 |
 |------|------|-------------------|---------|
-| v1 | `code/v1_hello_gpt.py` | 让 Python 和大模型对话 | [01-api-basics.md](docs/01-api-basics.md) |
-| v2 | `code/v2_conversation.py` | 记住前面的聊天记录 | [01-api-basics.md](docs/01-api-basics.md) |
-| v3 | `code/v3_with_functions.py` | 让模型"使用工具" | [02-function-calling.md](docs/02-function-calling.md) |
-| v4 | `code/v4_agent_loop.py` | 让模型连续多步完成任务 | [03-agent-loop.md](docs/03-agent-loop.md) |
-| v5 | `code/v5_web_summarizer.py` | 把前面的能力组合成网页总结器 | [04-web-summarizer.md](docs/04-web-summarizer.md) |
-| v6 | `code/v6_mcp_agent.py` | 用统一协议接入外部工具 | [05-mcp-integration.md](docs/05-mcp-integration.md) |
-| v7 | `code/v7_agent_with_skills.py` | 给 Agent 增加可复用的行为模块 | [06-skills.md](docs/06-skills.md) |
+| v1.1 | `code/v1_1_hello_gpt.py` | 让 Python 和大模型对话 | [01-api-basics.md](docs/01-api-basics.md) |
+| v1.2 | `code/v1_2_conversation.py` | 记住前面的聊天记录 | [01-api-basics.md](docs/01-api-basics.md) |
+| v2 | `code/v2_with_functions.py` | 让模型"使用工具" | [02-function-calling.md](docs/02-function-calling.md) |
+| v3 | `code/v3_agent_loop.py` | 让模型连续多步完成任务 | [03-agent-loop.md](docs/03-agent-loop.md) |
+| v4 | `code/v4_web_summarizer.py` | 把前面的能力组合成网页总结器 | [04-web-summarizer.md](docs/04-web-summarizer.md) |
+| v5 | `code/v5_mcp_agent.py` | 用统一协议接入外部工具 | [05-mcp-integration.md](docs/05-mcp-integration.md) |
+| v6 | `code/v6_agent_with_skills.py` | 给 Agent 增加可复用的行为模块 | [06-skills.md](docs/06-skills.md) |
+| v7 | `code/v7_context_management.py` | 对话历史过长时自动压缩 | [07-context-management.md](docs/07-context-management.md) |
 
 推荐顺序：
 
-- **主线必学**：`v1 → v2 → v3 → v4 → v5` —— 学完就理解了 Agent 的核心原理
-- **进阶扩展**：`v6 → v7` —— 学完就理解了工具接入和行为策略怎么模块化
+- **主线必学**：`v1.1 → v1.2 → v2 → v3 → v4` —— 学完就理解了 Agent 的核心原理
+- **进阶扩展**：`v5 → v7` —— 学完就理解了工具接入和行为策略怎么模块化，以及对话历史变长后怎么管理
 
 学完主线之前，推荐先读 [docs/00-overview.md](docs/00-overview.md) 把整体脉络打通。
 
@@ -143,9 +144,9 @@ python code/v1_hello_gpt.py
 ## 项目结构
 
 ```
-code/      # 每一版的代码实现（v1 ~ v7）
+code/      # 每一版的代码实现（v1.1 ~ v7）
 docs/      # 每一版对应的讲解文档
-skills/    # v7 用到的 Skill 示例文件
+skills/    # v6 用到的 Skill 示例文件
 ```
 
 ## 扩展阅读
@@ -156,4 +157,4 @@ skills/    # v7 用到的 Skill 示例文件
 - [为什么缓存命中这么便宜？](docs/appendix/prompt-caching.md) —— 为什么 system prompt 稳定时请求变快、变便宜
 - [常见问题](docs/appendix/faq.md) —— 配置不生效、工具调不起来、Skill 冲突等实际问题的解法
 
-> 建议先跑通主线（v1 → v5），理解"怎么用"之后再看原理，会更有感觉。
+> 建议先跑通主线（v1.1 → v4），理解"怎么用"之后再看原理，会更有感觉。

@@ -48,7 +48,7 @@ sequenceDiagram
 
 关键点是：**你写在这些文件里的内容，会被拼接进每次请求的 system prompt**。
 
-这和本项目里 v7 的 Skill 机制本质上是一样的。v7 里，Skill 被激活后注入到 `messages[0]`（系统消息）；CLAUDE.md / AGENTS.md 的加载也是同样的道理——只不过是由 CLI 工具帮你做了这件事，而不是你自己写 Python 代码。
+这和本项目里 v6 的 Skill 机制本质上是一样的。v6 里，Skill 被激活后注入到 `messages[0]`（系统消息）；CLAUDE.md / AGENTS.md 的加载也是同样的道理——只不过是由 CLI 工具帮你做了这件事，而不是你自己写 Python 代码。
 
 所以你现在对 Skill 机制的理解，已经可以直接解释这个问题了。
 
@@ -65,7 +65,7 @@ CLAUDE.md / AGENTS.md 在**会话启动时**被读取。这意味着：
 
 ## 4. MCP 工具是怎么注入的
 
-在 v6 里，你看到了 MCP 协议：外部进程通过 JSON-RPC over stdio 把工具暴露给 Agent。
+在 v5 里，你看到了 MCP 协议：外部进程通过 JSON-RPC over stdio 把工具暴露给 Agent。
 
 真实的 Claude Code 里，MCP server 的工具注入走的是同一条路——最终落在 system prompt 里：
 
@@ -88,13 +88,13 @@ graph TD
 
 走完这个项目，你会发现一件有意思的事：
 
-无论是 v7 的 Skill、还是 CLAUDE.md、还是 MCP 工具描述，**进入模型的方式都是一样的**：拼进系统消息，作为 `messages[0]` 的一部分发给 API。
+无论是 v6 的 Skill、还是 CLAUDE.md、还是 MCP 工具描述，**进入模型的方式都是一样的**：拼进系统消息，作为 `messages[0]` 的一部分发给 API。
 
 区别只在于**谁来做这件拼接的事**：
 
 | 机制 | 谁负责注入 |
 |------|----------|
-| v7 Skill | 你自己写的 `SkillEnabledAgentLoop._build_system_prompt()` |
+| v6 Skill | 你自己写的 `SkillEnabledAgentLoop._build_system_prompt()` |
 | CLAUDE.md / AGENTS.md | Claude Code CLI 在会话启动时自动读取并拼接 |
 | MCP 工具描述 | MCP Client 初始化时从 server 拿到工具列表并拼接 |
 

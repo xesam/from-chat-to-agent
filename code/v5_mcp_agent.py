@@ -1,17 +1,17 @@
 """
-v6: MCP 协议集成
+v5: MCP 协议集成
 
-在 v4 AgentLoop 框架基础上添加 MCP 协议支持：
+在 v3 AgentLoop 框架基础上添加 MCP 协议支持：
 - MCPClient: 连接 MCP Server，动态注册工具
 - 复用 AgentLoop 类：无需修改，直接使用
 - 示例：连接纯 Python Mock Server 进行文件系统操作
 
-架构：MCP Server → MCPClient（转换） → AgentLoop（v4） → Function Calling（v3）
+架构：MCP Server → MCPClient（转换） → AgentLoop（v3） → Function Calling（v2）
 
 运行方式：
-  python code/v6_mcp_agent.py
+  python code/v5_mcp_agent.py
 
-  本文件会自动启动纯 Python 的 v6_mcp_mock_server.py 作为子进程，
+  本文件会自动启动纯 Python 的 v5_mcp_mock_server.py 作为子进程，
   全程不依赖任何外部运行时。
 """
 
@@ -21,7 +21,7 @@ import sys
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from v4_agent_loop import AgentLoop
+from v3_agent_loop import AgentLoop
 
 load_dotenv()
 
@@ -46,7 +46,7 @@ class MCPClient:
 
         Args:
             server_name: Server 名称（用于工具命名前缀）
-            command: 启动 Server 的命令（如 ["python", "code/v6_mcp_mock_server.py"]）
+            command: 启动 Server 的命令（如 ["python", "code/v5_mcp_mock_server.py"]）
             description: Server 描述（可选）
             cwd: Server 子进程的工作目录（可选，默认为当前目录）
         """
@@ -215,13 +215,13 @@ if __name__ == "__main__":
             server_name="fs",
             command=[
                 sys.executable,
-                str(Path(__file__).resolve().parent / "v6_mcp_mock_server.py")
+                str(Path(__file__).resolve().parent / "v5_mcp_mock_server.py")
             ],
             description="纯 Python Mock MCP Server（文件系统操作）",
             cwd=str(project_root)
         )
 
-        # 2. 创建 AgentLoop（复用 v4 的 AgentLoop 类）
+        # 2. 创建 AgentLoop（复用 v3 的 AgentLoop 类）
         agent = AgentLoop(
             tools=mcp.tools,
             functions=mcp.functions,

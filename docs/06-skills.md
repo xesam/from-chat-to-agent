@@ -187,7 +187,7 @@ graph TD
     A --> SM[SkillManager]
     SM --> S1[web_summarizer.md]
     SM --> S2[code_explainer.md]
-    A --> F[Function Calling v3]
+    A --> F[Function Calling v2]
     F --> T1[fetch_webpage]
     F --> T2[activate_skill 内置]
     F --> T3[list_skills 内置]
@@ -197,20 +197,20 @@ graph TD
     style F fill:#dcfce7
 ```
 
-`SkillEnabledAgentLoop` 继承 v4 的 `AgentLoop`，添加了：
+`SkillEnabledAgentLoop` 继承 v3 的 `AgentLoop`，添加了：
 1. `SkillManager`：扫描 `skills/` 目录，管理激活状态
 2. 两个内置工具：`list_skills`、`activate_skill`
 3. 覆盖 `run()` 方法：每次调用 `activate_skill` 后立即更新系统提示
 
 ---
 
-## 6. v7 代码讲解
+## 6. v6 代码讲解
 
 上一节概述了 Skill 的四个生命周期阶段，下面看每个阶段对应的代码实现。
 
-完整代码在 `code/v7_agent_with_skills.py`，运行方式：
+完整代码在 `code/v6_agent_with_skills.py`，运行方式：
 ```bash
-python code/v7_agent_with_skills.py
+python code/v6_agent_with_skills.py
 ```
 
 ### Skill 类：从文件加载
@@ -258,7 +258,7 @@ class SkillManager:
 
 ### SkillEnabledAgentLoop：关键设计——Skill 激活后立即更新系统提示
 
-这是 v7 最重要的设计：Skill 被激活后，Agent 立即重建 `messages[0]`（系统消息），让新指令在**同轮对话**内生效，不需要重新发起请求：
+这是 v6 最重要的设计：Skill 被激活后，Agent 立即重建 `messages[0]`（系统消息），让新指令在**同轮对话**内生效，不需要重新发起请求：
 
 ```python
 # 每次调用工具后检查是否激活了 Skill
@@ -293,21 +293,21 @@ Skill 被激活后，如果不立即重建 `messages[0]`，会发生什么？
 5. LLM 按 Skill 要求的格式输出摘要
 ```
 
-这就是为什么 v7 在每次 `activate_skill` 后都立即更新 `messages[0]`。
+这就是为什么 v6 在每次 `activate_skill` 后都立即更新 `messages[0]`。
 
 
 
 #### 为什么这里是整体重写 `run()`，而不是小改一下？
 
-前面 v5、v6 都做到了"完全不改 v4 的 `AgentLoop`，直接拿来用"。到了 v7，你会发现 `SkillEnabledAgentLoop.run()` 几乎把 v4 循环体重写了一遍。原因是：
+前面 v4、v5 都做到了"完全不改 v3 的 `AgentLoop`，直接拿来用"。到了 v6，你会发现 `SkillEnabledAgentLoop.run()` 几乎把 v3 循环体重写了一遍。原因是：
 
-v4 的 `run()` 把「构造 messages」和「循环」写在同一个方法里，`messages[0]` 在进入循环前就定死了，循环内部没有留出任何可以替换系统消息的切入点。而 v7 恰恰需要在**循环中途**换掉 `messages[0]`。
+v3 的 `run()` 把「构造 messages」和「循环」写在同一个方法里，`messages[0]` 在进入循环前就定死了，循环内部没有留出任何可以替换系统消息的切入点。而 v6 恰恰需要在**循环中途**换掉 `messages[0]`。
 
-所以这不是 v7 想多写代码，而是 v4 当初没有为"运行时改系统提示"预留扩展点。这也是一个真实的工程经验：
+所以这不是 v6 想多写代码，而是 v3 当初没有为"运行时改系统提示"预留扩展点。这也是一个真实的工程经验：
 
 **一个类能不能被干净地扩展，取决于它当初有没有在正确的位置留出接缝。**
 
-如果 v4 一开始就把「构造系统消息」抽成一个可覆盖的方法，v7 就只需要覆盖那一个方法。你可以把这当作一个练习：试着改造 v4，让 v7 不必重写整个 `run()`。
+如果 v3 一开始就把「构造系统消息」抽成一个可覆盖的方法，v6 就只需要覆盖那一个方法。你可以把这当作一个练习：试着改造 v3，让 v6 不必重写整个 `run()`。
 
 完整的系统提示构建：
 
@@ -385,7 +385,7 @@ tools: []
 
 ## 9. 与 MCP 的对比
 
-| | MCP（v6）| Skill（v7）|
+| | MCP（v5）| Skill（v6）|
 |---|---|---|
 | **扩展的是** | 工具（能做什么）| 行为（怎么做）|
 | **定义方式** | Server 进程 | Markdown 文件 |
@@ -416,10 +416,20 @@ A: 不直接支持。但 LLM 在一次对话里可以连续调用 `activate_skil
 
 | 版本 | 核心概念 | 复用自 | 新增内容 |
 |------|----------|--------|---------|
-| v3 | Function Calling | v2 | `extract_tool_call`、`build_tools_prompt` |
-| v4 | Agent 循环 | v3 | 多轮循环、`AgentLoop` 类 |
-| v5 | 真实应用 | v4 | `fetch_webpage` 工具 |
-| v6 | MCP 集成 | v4 | `MCPClient` 适配器 |
-| v7 | Skill 机制 | v4 | `SkillManager`、`SkillEnabledAgentLoop` |
+| v2 | Function Calling | v1.2 | `extract_tool_call`、`build_tools_prompt` |
+| v3 | Agent 循环 | v2 | 多轮循环、`AgentLoop` 类 |
+| v4 | 真实应用 | v3 | `fetch_webpage` 工具 |
+| v5 | MCP 集成 | v3 | `MCPClient` 适配器 |
+| v6 | Skill 机制 | v3 | `SkillManager`、`SkillEnabledAgentLoop` |
 
 每个版本只添加一个核心概念，核心框架保持稳定。
+
+---
+
+## 12. 下一步
+
+到目前为止，`AgentLoop.run()` 每次都从空历史开始。如果要让 Agent 连续对话，历史会越来越长，迟早超出模型的上下文上限。
+
+下一章，我们给 Agent 加上**上下文管理**：历史超出预算时，自动把旧消息压缩成摘要。
+
+继续：[第七章：上下文管理 →](./07-context-management.md)

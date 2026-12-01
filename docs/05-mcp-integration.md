@@ -31,9 +31,9 @@
 
 ---
 
-## 1. 为什么需要 MCP：从 v5 的痛点说起
+## 1. 为什么需要 MCP：从 v4 的痛点说起
 
-### v3 到 v5：每加一个工具，你要做三件事
+### v2 到 v4：每加一个工具，你要做三件事
 
 回顾前面几章，你每添加一个工具，都需要重复这三步：
 
@@ -41,7 +41,7 @@
 2. **写工具定义** —— 用 JSON Schema 描述工具名、描述、参数
 3. **注册** —— 把函数放进 `FUNCTIONS` 字典，把定义放进 `tools` 列表
 
-v5 的 `fetch_webpage` 就是这么来的：写了 `fetch_webpage()` 函数，写了它的工具定义，然后在 `FUNCTIONS` 和 `tools` 里各注册一行。
+v4 的 `fetch_webpage` 就是这么来的：写了 `fetch_webpage()` 函数，写了它的工具定义，然后在 `FUNCTIONS` 和 `tools` 里各注册一行。
 
 如果你想让 Agent 还能读文件、查数据库、搜 GitHub……每个能力都要重复这三步。而且所有工具都**写死在你的 agent 代码里**——想加能力就得改代码、改完还得重新部署。
 
@@ -61,7 +61,7 @@ MCP（Model Context Protocol）是 Anthropic 提出的标准化协议，核心�
 
 ```mermaid
 graph TD
-    subgraph 传统方式 v3-v5
+    subgraph 传统方式 v2-v4
         direction TB
         T1[写 Python 函数] --> T2[写工具定义 JSON]
         T2 --> T3[注册到 tools + FUNCTIONS]
@@ -69,7 +69,7 @@ graph TD
         T4 --> T5[重新部署]
     end
 
-    subgraph MCP 方式 v6
+    subgraph MCP 方式 v5
         direction TB
         M1[启动 MCP Server] --> M2[连接并自动发现工具]
         M2 --> M3[自动转换为 tools/functions]
@@ -81,7 +81,7 @@ graph TD
     style M4 fill:#dcfce7
 ```
 
-| | 传统方式（v3-v5） | MCP 方式（v6） |
+| | 传统方式（v2-v4） | MCP 方式（v5） |
 |---|---|---|
 | 新增工具 | 写函数 + 写定义 + 注册 | 连接一个新 Server |
 | 工具来源 | 你自己的 Python 代码 | 任何外部进程 |
@@ -114,7 +114,7 @@ MCP 不是一个程序，而是一套协议规范。它定义了两个角色怎�
 ```mermaid
 graph LR
     subgraph 你的程序
-        A["AgentLoop<br/>v4 框架"] --> B["MCPClient<br/>你的代码"]
+        A["AgentLoop<br/>v3 框架"] --> B["MCPClient<br/>你的代码"]
     end
     B -->|JSON-RPC over stdio| C["MCP Server<br/>外部进程"]
     C --> D["工具1: read_file"]
@@ -154,7 +154,7 @@ Client 和 Server 之间发的每一条消息都是 JSON-RPC 2.0 格式。只有
 
 ### MCP 能力如何映射到我们的框架
 
-MCP Server 可以暴露三种能力，我们关注的是怎么把它们转换成 v3/v4 框架的 `tools` 和 `functions`：
+MCP Server 可以暴露三种能力，我们关注的是怎么把它们转换成 v2/v3 框架的 `tools` 和 `functions`：
 
 | MCP 能力 | 是什么 | 我们怎么用 |
 |---------|--------|-----------|
@@ -243,7 +243,7 @@ sequenceDiagram
     S-->>C: 返回执行结果
     C-->>A: 文本结果
     Note over A: LLM 生成回答
-    A-->>U: code 目录下有 v1~v7 共 7 个文件
+    A-->>U: code 目录下有 v1.1~v7 共 9 个文件
 ```
 
 ### 阶段一：连接与发现（启动时一次）
@@ -254,15 +254,15 @@ Agent 启动时，MCPClient 做五件事：
 2. **握手三步** —— `initialize` 请求 → Server 响应 → `initialized` 通知（下一节详细讲）
 3. **发现工具** —— 发 `tools/list` 请求，拿到 Server 声明的所有工具
 4. **格式转换** —— 把 MCP 格式转成我们的 `tools` 列表和 `functions` 字典
-5. **交给 AgentLoop** —— 把转换好的 `tools` 和 `functions` 传给 v4 的 AgentLoop
+5. **交给 AgentLoop** —— 把转换好的 `tools` 和 `functions` 传给 v3 的 AgentLoop
 
-完成后，AgentLoop 就跟 v5 时一模一样了——它不知道工具是手写的还是 MCP 来的，因为格式完全相同。
+完成后，AgentLoop 就跟 v4 时一模一样了——它不知道工具是手写的还是 MCP 来的，因为格式完全相同。
 
 ### 阶段二：运行时（每次用户提问）
 
-用户提问后，循环和 v4 完全一样，唯一区别在"执行工具"这一步：
+用户提问后，循环和 v3 完全一样，唯一区别在"执行工具"这一步：
 
-| 步骤 | v4（手写工具） | v6（MCP 工具） |
+| 步骤 | v3（手写工具） | v5（MCP 工具） |
 |------|---------------|---------------|
 | 模型决定调用工具 | ✅ | ✅ |
 | 找到对应函数 | `FUNCTIONS[name]` | `mcp.functions[name]` |
@@ -274,11 +274,11 @@ Agent 启动时，MCPClient 做五件事：
 
 ---
 
-## 5. v6 代码讲解
+## 5. v5 代码讲解
 
-完整代码在 `code/v6_mcp_agent.py`，运行方式：
+完整代码在 `code/v5_mcp_agent.py`，运行方式：
 ```bash
-python code/v6_mcp_agent.py
+python code/v5_mcp_agent.py
 ```
 
 ### 快速开始：先跑通再理解
@@ -286,14 +286,14 @@ python code/v6_mcp_agent.py
 如果你想先看到效果，直接运行：
 
 ```bash
-python code/v6_mcp_agent.py
+python code/v5_mcp_agent.py
 ```
 
-本文件会自动启动纯 Python 的 `v6_mcp_mock_server.py` 作为子进程，提供 `echo`、`add`、`greet`、`read_file`、`list_directory`、`write_file` 等工具。看到 Agent 能调用 MCP Server 提供的工具，说明通了。
+本文件会自动启动纯 Python 的 `v5_mcp_mock_server.py` 作为子进程，提供 `echo`、`add`、`greet`、`read_file`、`list_directory`、`write_file` 等工具。看到 Agent 能调用 MCP Server 提供的工具，说明通了。
 
 ### 阅读建议
 
-v6 涉及 JSON-RPC 协议和进程通信，概念跳跃较大。建议按以下顺序理解：
+v5 涉及 JSON-RPC 协议和进程通信，概念跳跃较大。建议按以下顺序理解：
 
 1. **先跑通**：运行上面的示例，看到 Agent 能调工具
 2. **理解转换**：看 `_register_tool()` 如何把 MCP 格式转成我们的格式
@@ -355,9 +355,9 @@ sequenceDiagram
 | **请求**（request） | 有 | 会 | 我需要拿到一个结果，比如调用工具 |
 | **通知**（notification） | 没有 | 不会 | 我只是告诉你一件事，不等你回话 |
 
-这就是为什么 v6 代码里专门有两个方法 —— `_call_jsonrpc` 处理请求（发完读 stdout 拿响应），`_send_notification` 处理通知（发完就返回，没有响应可读）。两者用同一个方法实现不了，因为它们在协议层就是不同形态的消息。
+这就是为什么 v5 代码里专门有两个方法 —— `_call_jsonrpc` 处理请求（发完读 stdout 拿响应），`_send_notification` 处理通知（发完就返回，没有响应可读）。两者用同一个方法实现不了，因为它们在协议层就是不同形态的消息。
 
-**漏掉第 3 步会怎样？** 对宽松的 server（比如本项目里的 `v6_mcp_mock_server.py`）能跑通 —— 它不在乎你有没有发 `initialized`，照样接受后续请求。但对严格按 spec 实现的 server，它会一直等着你发 `initialized`，没收到就拒绝处理 `tools/list` 之类的请求，于是客户端就卡死在握手阶段。
+**漏掉第 3 步会怎样？** 对宽松的 server（比如本项目里的 `v5_mcp_mock_server.py`）能跑通 —— 它不在乎你有没有发 `initialized`，照样接受后续请求。但对严格按 spec 实现的 server，它会一直等着你发 `initialized`，没收到就拒绝处理 `tools/list` 之类的请求，于是客户端就卡死在握手阶段。
 
 所以握手三步**不是冗余设计**：它确立了一个清晰的协议状态机 —— 在 `initialized` 之前，连接处于"协商中"，只能交换版本信息；在 `initialized` 之后，连接才进入"工作中"，可以用所有能力。漏掉中间这一步，就是把状态机砍掉了。
 
@@ -409,7 +409,7 @@ def _call_jsonrpc(self, process, method, params):
 
 ```python
 mcp = MCPClient()
-mcp.connect("fs", ["python", "code/v6_mcp_mock_server.py"])
+mcp.connect("fs", ["python", "code/v5_mcp_mock_server.py"])
 
 agent = AgentLoop(
     tools=mcp.tools,       # MCPClient 生成的工具列表

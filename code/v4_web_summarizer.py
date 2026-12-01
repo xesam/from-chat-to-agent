@@ -1,5 +1,5 @@
 """
-v5: 网页总结工具
+v4: 网页总结工具
 
 演示如何使用 AgentLoop 框架构建真实应用。
 只需定义工具函数，其他逻辑完全复用框架。
@@ -7,7 +7,7 @@ v5: 网页总结工具
 
 import httpx
 from bs4 import BeautifulSoup
-from v4_agent_loop import AgentLoop
+from v3_agent_loop import AgentLoop
 
 
 # ── 1. 定义工具函数 ────────────────────────────────────────────────────
