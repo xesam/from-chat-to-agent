@@ -1,12 +1,12 @@
 """
-v3: Function Calling 核心实现
+v2: Function Calling 核心实现
 
 提供可复用的 Function Calling 基础工具：
 - extract_tool_call: 从模型输出中提取工具调用
 - build_tools_prompt: 构建工具定义的 prompt
 - execute_single_call: 执行单次函数调用流程
 
-这些工具将被 v4 的 Agent 循环复用。
+这些工具将被 v3 的 Agent 循环复用。
 """
 
 import json

@@ -1,12 +1,12 @@
 """
-v7: Agent with Skills
+v6: Agent with Skills
 
-在 v4 AgentLoop 框架基础上添加 Skill 机制：
+在 v3 AgentLoop 框架基础上添加 Skill 机制：
 - Skill: 封装可复用的行为模式（系统提示 + 工具组合 + 执行策略）
 - 运行时动态加载：Agent 可以在对话中按需激活 Skill
 - Skill 定义：Markdown 文件，包含 frontmatter 元数据和指令内容
 
-架构：AgentLoop（v4） + SkillManager（动态加载） → 复用 Function Calling（v3）
+架构：AgentLoop（v3） + SkillManager（动态加载） → 复用 Function Calling（v2）
 """
 
 import os
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
 from openai import OpenAI
-from v4_agent_loop import AgentLoop
+from v3_agent_loop import AgentLoop
 
 load_dotenv()
 
@@ -149,7 +149,7 @@ class SkillEnabledAgentLoop(AgentLoop):
     """
     支持 Skill 的 AgentLoop
 
-    扩展 v4 的 AgentLoop 类，添加：
+    扩展 v3 的 AgentLoop 类，添加：
     1. SkillManager 集成
     2. 内置 activate_skill 和 list_skills 工具
     3. 动态系统提示（包含激活的 Skill 指令）
@@ -248,7 +248,7 @@ class SkillEnabledAgentLoop(AgentLoop):
             content = response.choices[0].message.content
 
             # 提取工具调用
-            from v3_with_functions import extract_tool_call
+            from v2_with_functions import extract_tool_call
             tool_call = extract_tool_call(content)
 
             if tool_call is None:

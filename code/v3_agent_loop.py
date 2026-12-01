@@ -1,5 +1,5 @@
 """
-v4: Agent 循环示例
+v3: Agent 循环示例
 
 在同一个文件中定义 AgentLoop 框架核心，并演示如何使用它实现多工具协作的自主决策系统。
 """
@@ -10,7 +10,7 @@ from typing import Dict, Callable, Optional, List
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from v3_with_functions import extract_tool_call, build_tools_prompt
+from v2_with_functions import extract_tool_call, build_tools_prompt
 
 load_dotenv()
 
@@ -19,8 +19,8 @@ class AgentLoop:
     """
     Agent 循环核心类
 
-    基于 v3 的单次 Function Calling 实现，添加循环控制：
-    - 复用 v3 的工具调用检测和 prompt 构建
+    基于 v2 的单次 Function Calling 实现，添加循环控制：
+    - 复用 v2 的工具调用检测和 prompt 构建
     - 添加多轮循环逻辑
     - 添加迭代次数控制
     """

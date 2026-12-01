@@ -1,14 +1,14 @@
 """
-v8: 上下文管理
+v7: 上下文管理
 
-在 v4 AgentLoop 的基础上只新增一项能力：对话历史接近上下文预算时，自动压缩旧消息。
-- 对话历史跨多次 run() 保留（v4 每次 run() 都从空历史开始）
+在 v3 AgentLoop 的基础上只新增一项能力：对话历史接近上下文预算时，自动压缩旧消息。
+- 对话历史跨多次 run() 保留（v3 每次 run() 都从空历史开始）
 - 用 API 返回的 token 用量判断历史是否超出预算
 - 超出预算时，把较早的几轮对话压缩成一段摘要，放进 system prompt；最近几轮原样保留
 
 运行方式：
-  python code/v8_context_management.py            # 摘要压缩（默认）
-  python code/v8_context_management.py truncate   # 直接丢弃旧消息，用来对比效果
+  python code/v7_context_management.py            # 摘要压缩（默认）
+  python code/v7_context_management.py truncate   # 直接丢弃旧消息，用来对比效果
 """
 
 import sys
@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Dict, Callable, Optional, List
 from dotenv import load_dotenv
 
-from v3_with_functions import extract_tool_call
-from v4_agent_loop import AgentLoop
+from v2_with_functions import extract_tool_call
+from v3_agent_loop import AgentLoop
 
 load_dotenv()
 
@@ -37,7 +37,7 @@ class ContextManagedAgentLoop(AgentLoop):
     """
     带上下文管理的 Agent 循环
 
-    基于 v4 的 AgentLoop，增加：
+    基于 v3 的 AgentLoop，增加：
     - self.turns：按轮保存、跨多次 run() 保留的对话历史（不含 system 消息）
     - 每次请求后记录 token 用量，超出 context_budget 时压缩较早的几轮
     - 两种压缩策略：summarize（摘要）和 truncate（直接丢弃）
@@ -77,7 +77,7 @@ class ContextManagedAgentLoop(AgentLoop):
         return "\n\n".join(parts)
 
     def run(self, user_message: str) -> str:
-        """运行一轮用户对话。与 v4 不同，历史会保留到下一次 run()。"""
+        """运行一轮用户对话。与 v3 不同，历史会保留到下一次 run()。"""
         turn = [{"role": "user", "content": user_message}]
         self.turns.append(turn)
 
@@ -231,7 +231,7 @@ tools = [
 if __name__ == "__main__":
     strategy = sys.argv[1] if len(sys.argv) > 1 else "summarize"
     if strategy not in ("summarize", "truncate"):
-        print("用法：python code/v8_context_management.py [summarize|truncate]")
+        print("用法：python code/v7_context_management.py [summarize|truncate]")
         sys.exit(1)
 
     agent = ContextManagedAgentLoop(
@@ -246,7 +246,7 @@ if __name__ == "__main__":
 
     conversation = [
         "我叫小明，正在学习这个项目。之后回答我的时候，请尽量用表格总结。",
-        "读一下 01-api-basics.md，告诉我 v2 是怎么让模型记住对话的。",
+        "读一下 01-api-basics.md，告诉我 v1.2 是怎么让模型记住对话的。",
         "再读一下 02-function-calling.md，告诉我模型是怎么调用工具的。",
         "再读一下 03-agent-loop.md，告诉我 Agent 循环什么时候停止。",
         "我叫什么名字？我希望你用什么格式回答？我们前面读过哪几篇文档？",

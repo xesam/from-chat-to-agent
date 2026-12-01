@@ -81,11 +81,11 @@ graph TD
 
 ---
 
-## 3. v1 代码讲解：Hello LLM
+## 3. v1.1 代码讲解：Hello LLM
 
-完整代码在 `code/v1_hello_gpt.py`，运行方式：
+完整代码在 `code/v1_1_hello_gpt.py`，运行方式：
 ```bash
-python code/v1_hello_gpt.py
+python code/v1_1_hello_gpt.py
 ```
 
 ### 逐行解析
@@ -134,20 +134,20 @@ response.usage.total_tokens          # 总Token数（计费依据）
 
 ---
 
-## 4. v2 代码讲解：对话系统
+## 4. v1.2 代码讲解：对话系统
 
-完整代码在 `code/v2_conversation.py`，运行方式：
+完整代码在 `code/v1_2_conversation.py`，运行方式：
 ```bash
-python code/v2_conversation.py
+python code/v1_2_conversation.py
 ```
 
 ### 核心变化：维护对话历史
 
 ```python
-# v1：只发当前消息
+# v1.1：只发当前消息
 messages = [{"role": "user", "content": user_input}]
 
-# v2：发送完整对话历史
+# v1.2：发送完整对话历史
 messages = []  # 对话开始时为空
 
 # 每轮对话：
@@ -190,7 +190,7 @@ A: 看你用哪家厂商。`.env.example` 默认指向智谱（注册后在控�
 A: 取决于厂商和模型。教学场景多数厂商的小模型每次调用都在分级，足够学习用。具体定价看你选的那家厂商的控制台。
 
 **Q: 为什么每次都要发送完整对话历史？**
-A: 大模型本身是无状态的（stateless），每次请求都是独立的，它不知道之前说了什么。上下文管理完全是你的代码责任。这是 v2 的核心。
+A: 大模型本身是无状态的（stateless），每次请求都是独立的，它不知道之前说了什么。上下文管理完全是你的代码责任。这是 v1.2 的核心。
 
 **Q: temperature 设为 0 是什么效果？**
 A: 输出几乎固定（贪婪解码），适合需要确定性回答的场景（如代码生成、数据提取）。
@@ -199,7 +199,7 @@ A: 输出几乎固定（贪婪解码），适合需要确定性回答的场景�
 
 ## 6. 下一步
 
-v1 和 v2 让 GPT 能"说话"，但它只能生成文字，无法执行任何操作。
+v1.1 和 v1.2 让 GPT 能"说话"，但它只能生成文字，无法执行任何操作。
 
 下一章，我们学习 **Function Calling**，让 GPT 具备"行动"能力：调用你写的Python函数，获取实时数据，执行真实操作。
 
