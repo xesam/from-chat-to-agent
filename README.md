@@ -122,11 +122,12 @@ python code/v1_1_hello_gpt.py
 | v6 | `code/v6_agent_with_skills.py` | 给 Agent 增加可复用的行为模块 | [06-skills.md](docs/06-skills.md) |
 | v7 | `code/v7_context_management.py` | 对话历史过长时自动压缩 | [07-context-management.md](docs/07-context-management.md) |
 | v8 | `code/v8_sub_agent.py` | 把任务委派给子 Agent | [08-sub-agent.md](docs/08-sub-agent.md) |
+| v9 | `code/v9_coding_agent.py` | 读代码、改代码、跑测试的编码 Agent | [09-coding-agent.md](docs/09-coding-agent.md) |
 
 推荐顺序：
 
 - **主线必学**：`v1.1 → v1.2 → v2 → v3 → v4` —— 学完就理解了 Agent 的核心原理
-- **进阶扩展**：`v5 → v8` —— 学完就理解了工具接入和行为策略怎么模块化，对话历史变长后怎么管理，以及怎么把任务委派给子 Agent
+- **进阶扩展**：`v5 → v9` —— 学完就理解了工具接入和行为策略怎么模块化，对话历史变长后怎么管理，怎么把任务委派给子 Agent，以及编码 Agent 是由什么组成的
 
 学完主线之前，推荐先读 [docs/00-overview.md](docs/00-overview.md) 把整体脉络打通。
 
@@ -145,9 +146,10 @@ python code/v1_1_hello_gpt.py
 ## 项目结构
 
 ```
-code/      # 每一版的代码实现（v1.1 ~ v8）
+code/      # 每一版的代码实现（v1.1 ~ v9）
 docs/      # 每一版对应的讲解文档
 skills/    # v6 用到的 Skill 示例文件
+examples/  # v9 用到的示例项目
 ```
 
 ## 扩展阅读
