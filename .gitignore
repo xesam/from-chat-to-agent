@@ -9,3 +9,8 @@ superpowers/
 !.env.example
 mcp_demo.txt
 CLAUDE.md
+!.github/
+!website/.vitepress/
+website/node_modules/
+website/dist/
+website/.site/
