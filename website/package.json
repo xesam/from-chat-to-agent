@@ -1,0 +1,18 @@
+{
+  "name": "from-chat-to-agent-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:site": "node scripts/prepare-site.mjs",
+    "dev": "npm run prepare:site && vitepress dev .site --force",
+    "build": "npm run prepare:site && vitepress build .site",
+    "preview": "vitepress preview .site"
+  },
+  "devDependencies": {
+    "debug": "^4.4.3",
+    "mermaid": "^11.17.2",
+    "playwright": "^1.66.1",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-mermaid": "^2.0.17"
+  }
+}

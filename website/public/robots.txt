@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xesam.github.io/from-chat-to-agent/sitemap.xml
