@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="830" viewBox="0 0 1440 830" role="img" aria-labelledby="title desc">
+  <title id="title">AI agent learning path</title>
+  <desc id="desc">A nine-step path from a model API call to a coding agent. The core path covers API basics, conversation history, tool use, an agent loop, and a web summarizer. Advanced topics cover MCP, Skills, context management, sub-agents, and coding agents.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#eef3fb"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8f2ff"/>
+      <stop offset="1" stop-color="#f5f9ff"/>
+    </linearGradient>
+    <linearGradient id="advanced" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eff0ff"/>
+      <stop offset="1" stop-color="#f9f7ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#22324d" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#8796ac"/>
+    </marker>
+    <style>
+      .title { font: 700 34px 'Inter', 'Segoe UI', sans-serif; fill: #172338; }
+      .subtitle { font: 400 17px 'Inter', 'Segoe UI', sans-serif; fill: #66758b; }
+      .lane-title { font: 700 15px 'Inter', 'Segoe UI', sans-serif; letter-spacing: 1.7px; fill: #527096; }
+      .advanced-title { fill: #6864a2; }
+      .step { font: 700 12px 'Inter', 'Segoe UI', sans-serif; letter-spacing: 1px; fill: #637c9d; }
+      .node-title { font: 650 19px 'Inter', 'Segoe UI', sans-serif; fill: #1f2b3d; }
+      .node-sub { font: 400 14px 'Inter', 'Segoe UI', sans-serif; fill: #627087; }
+      .version { font: 700 13px 'Inter', 'Segoe UI', sans-serif; fill: #fff; }
+      .footer { font: 500 14px 'Inter', 'Segoe UI', sans-serif; fill: #627087; }
+      .node { stroke: #dbe4f0; stroke-width: 1.25; }
+      .core-node { fill: url(#core); }
+      .advanced-node { fill: url(#advanced); }
+      .arrow { stroke: #8796ac; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .arrow-soft { stroke: #a2afc1; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1440" height="830" rx="26" fill="url(#bg)"/>
+  <text x="72" y="76" class="title">From Chat API to AI Agent</text>
+  <text x="72" y="108" class="subtitle">A hands-on learning path in Python, built one capability at a time</text>
+
+  <rect x="72" y="145" width="1296" height="316" rx="22" fill="#ffffff" fill-opacity="0.76" stroke="#dfe7f1"/>
+  <text x="104" y="183" class="lane-title">CORE PATH</text>
+  <text x="236" y="183" class="subtitle">Understand the mechanics behind an agent</text>
+
+  <path class="arrow" d="M302 293H333"/>
+  <path class="arrow" d="M544 293H575"/>
+  <path class="arrow" d="M786 293H817"/>
+  <path class="arrow" d="M1028 293H1059"/>
+
+  <g filter="url(#shadow)">
+    <rect class="node core-node" x="96" y="216" width="206" height="154" rx="17"/>
+    <rect x="116" y="234" width="43" height="25" rx="12.5" fill="#4f84c7"/>
+    <text x="137.5" y="251" text-anchor="middle" class="version">v1.1</text>
+    <text x="116" y="293" class="step">API BASICS</text>
+    <text x="116" y="324" class="node-title">Call a model</text>
+    <text x="116" y="348" class="node-sub">One request, one response</text>
+
+    <rect class="node core-node" x="338" y="216" width="206" height="154" rx="17"/>
+    <rect x="358" y="234" width="43" height="25" rx="12.5" fill="#4f84c7"/>
+    <text x="379.5" y="251" text-anchor="middle" class="version">v1.2</text>
+    <text x="358" y="293" class="step">MEMORY</text>
+    <text x="358" y="324" class="node-title">Keep history</text>
+    <text x="358" y="348" class="node-sub">Messages carry context</text>
+
+    <rect class="node core-node" x="580" y="216" width="206" height="154" rx="17"/>
+    <rect x="600" y="234" width="43" height="25" rx="12.5" fill="#4f84c7"/>
+    <text x="621.5" y="251" text-anchor="middle" class="version">v2</text>
+    <text x="600" y="293" class="step">TOOL USE</text>
+    <text x="600" y="324" class="node-title">Request a tool</text>
+    <text x="600" y="348" class="node-sub">Python executes the request</text>
+
+    <rect class="node core-node" x="822" y="216" width="206" height="154" rx="17"/>
+    <rect x="842" y="234" width="43" height="25" rx="12.5" fill="#4f84c7"/>
+    <text x="863.5" y="251" text-anchor="middle" class="version">v3</text>
+    <text x="842" y="293" class="step">AGENT LOOP</text>
+    <text x="842" y="324" class="node-title">Repeat to finish</text>
+    <text x="842" y="348" class="node-sub">Tools work across steps</text>
+
+    <rect class="node core-node" x="1064" y="216" width="206" height="154" rx="17"/>
+    <rect x="1084" y="234" width="43" height="25" rx="12.5" fill="#4f84c7"/>
+    <text x="1105.5" y="251" text-anchor="middle" class="version">v4</text>
+    <text x="1084" y="293" class="step">APPLICATION</text>
+    <text x="1084" y="324" class="node-title">Summarize a page</text>
+    <text x="1084" y="348" class="node-sub">Combine tools and prompts</text>
+  </g>
+
+  <path class="arrow-soft" d="M1167 371V410H273V441"/>
+  <text x="675" y="401" text-anchor="middle" class="subtitle">Extend the loop with reusable capabilities</text>
+
+  <rect x="72" y="444" width="1296" height="316" rx="22" fill="#ffffff" fill-opacity="0.76" stroke="#e2e1f1"/>
+  <text x="104" y="482" class="lane-title advanced-title">ADVANCED PATH</text>
+  <text x="288" y="482" class="subtitle">Connect tools, manage context, and delegate work</text>
+
+  <path class="arrow" d="M302 592H333"/>
+  <path class="arrow" d="M544 592H575"/>
+  <path class="arrow" d="M786 592H817"/>
+  <path class="arrow" d="M1028 592H1059"/>
+
+  <g filter="url(#shadow)">
+    <rect class="node advanced-node" x="96" y="515" width="206" height="154" rx="17"/>
+    <rect x="116" y="533" width="43" height="25" rx="12.5" fill="#7974bd"/>
+    <text x="137.5" y="550" text-anchor="middle" class="version">v5</text>
+    <text x="116" y="592" class="step">INTEGRATION</text>
+    <text x="116" y="623" class="node-title">Discover tools</text>
+    <text x="116" y="647" class="node-sub">Connect through MCP</text>
+
+    <rect class="node advanced-node" x="338" y="515" width="206" height="154" rx="17"/>
+    <rect x="358" y="533" width="43" height="25" rx="12.5" fill="#7974bd"/>
+    <text x="379.5" y="550" text-anchor="middle" class="version">v6</text>
+    <text x="358" y="592" class="step">REUSE</text>
+    <text x="358" y="623" class="node-title">Load Skills</text>
+    <text x="358" y="647" class="node-sub">Activate on demand</text>
+
+    <rect class="node advanced-node" x="580" y="515" width="206" height="154" rx="17"/>
+    <rect x="600" y="533" width="43" height="25" rx="12.5" fill="#7974bd"/>
+    <text x="621.5" y="550" text-anchor="middle" class="version">v7</text>
+    <text x="600" y="592" class="step">CONTEXT</text>
+    <text x="600" y="623" class="node-title">Compress history</text>
+    <text x="600" y="647" class="node-sub">Summarize older turns</text>
+
+    <rect class="node advanced-node" x="822" y="515" width="206" height="154" rx="17"/>
+    <rect x="842" y="533" width="43" height="25" rx="12.5" fill="#7974bd"/>
+    <text x="863.5" y="550" text-anchor="middle" class="version">v8</text>
+    <text x="842" y="592" class="step">DELEGATION</text>
+    <text x="842" y="623" class="node-title">Add a sub-agent</text>
+    <text x="842" y="647" class="node-sub">Return only useful findings</text>
+
+    <rect class="node advanced-node" x="1064" y="515" width="206" height="154" rx="17"/>
+    <rect x="1084" y="533" width="43" height="25" rx="12.5" fill="#7974bd"/>
+    <text x="1105.5" y="550" text-anchor="middle" class="version">v9</text>
+    <text x="1084" y="592" class="step">CODING AGENT</text>
+    <text x="1084" y="623" class="node-title">Read, edit, test</text>
+    <text x="1084" y="647" class="node-sub">Use tools with approval</text>
+  </g>
+
+  <text x="720" y="801" text-anchor="middle" class="footer">One small mechanism at a time · Python · No agent framework</text>
+</svg>

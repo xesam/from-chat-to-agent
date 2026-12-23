@@ -20,7 +20,9 @@ That means the teaching implementation does not depend on provider-specific `too
 
 Many developers can build an application with an agent framework but still find it difficult to explain what the framework is doing. This project takes the opposite route. Each version isolates one mechanism so you can see it directly in code: v1.2 explains memory, v2 tool requests, v3 the loop, v5 MCP, v6 Skills, v8 sub-agents, and v9 a coding agent.
 
-Think of the repository as an educational cross-section of an agent system.
+Think of the repository as an educational cross-section of an agent system. The complete learning path is shown below.
+
+![AI Agent learning path from a chat API to a coding agent](assets/agent-learning-path.svg)
 
 ### How This Relates to Production Code
 

@@ -19,9 +19,11 @@
 - 不依赖厂商提供的原生 `tools` / `function calling` / `agents` / `skills` 特性
 - 全部能力都通过 **system prompt + 消息历史 + Python 代码 + 循环控制** 拼出来
 
-为什么这样做？因为很多人用 Agent 框架做出过东西，但说不清这些热门词汇背后到底是什么机制。这个项目的目标，就是从代码层面把这些机制看清楚——也就是把开头那七条结论逐一在代码里验证出来：v1.2 拆记忆，v2 拆 tool，v3 拆 loop，v5 拆 MCP，v6 拆 Skill，v8 拆子 Agent，v9 拆编码 Agent。
+为什么这样做？因为很多人用 Agent 框架做出过东西，但说不清这些热门词汇背后到底是什么机制。这个项目的目标，就是从代码层面把这些机制看清楚——通过 v1.2 拆记忆、v2 拆 tool、v3 拆 loop、v5 拆 MCP、v6 拆 Skill、v8 拆子 Agent、v9 拆编码 Agent，逐步把这些机制落实到代码里。
 
-整个项目像一张"教学版剖面图"。
+整个项目像一张"教学版剖面图"。完整路径如下：
+
+![从 Chat API 到 Coding Agent 的学习路线图](assets/agent-learning-path.svg)
 
 ### 和生产环境写法的关系
 
