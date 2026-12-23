@@ -1,5 +1,7 @@
 # 第八章：Sub-agent
 
+简体中文 | [English](../en/08-sub-agent.md)
+
 ## 本章目标
 
 - [ ] 理解子 Agent 在代码层面是什么

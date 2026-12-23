@@ -1,5 +1,7 @@
 # 附录 A：CLAUDE.md / AGENTS.md 有什么用
 
+简体中文 | [English](../../en/appendix/claude-agents-md.md)
+
 这份文档解释的是"幕后发生了什么"——当你写下一个 CLAUDE.md 或 AGENTS.md，它是怎么影响 AI 行为的？当一个 MCP server 启动，它的工具是怎么让模型知道的？
 
 这些内容和主线教程不直接相关，但理解它们能帮你解释"为什么有时候改了配置文件没生效"或者"为什么模型会知道某些行为规则"。

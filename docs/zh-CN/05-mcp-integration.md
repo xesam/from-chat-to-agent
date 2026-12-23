@@ -1,5 +1,7 @@
 # 第五章：MCP 协议集成
 
+简体中文 | [English](../en/05-mcp-integration.md)
+
 ## 本章目标
 
 - [ ] 理解为什么需要 MCP——它解决了什么问题

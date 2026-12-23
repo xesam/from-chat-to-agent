@@ -1,7 +1,8 @@
 # AGENTS.md
 
-这个文件提供了 Code Agent 在处理这个仓库中的内容时的指导。
+This file provides guidance for code agents working in this repository.
 
-## 核心原则
+## Core Principles
 
-- 使用简体中文进行沟通
+- Write prompts, tool descriptions, and terminal output in English by default.
+- Organize localized documentation and Skills by locale, such as `docs/en/`, `docs/zh-CN/`, `docs/zh-TW/`, and matching directories under `skills/`.

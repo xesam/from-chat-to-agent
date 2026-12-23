@@ -1,12 +1,12 @@
 """
-v2: Function Calling 核心实现
+v2: Function Calling core implementation
 
-提供可复用的 Function Calling 基础工具：
-- extract_tool_call: 从模型输出中提取工具调用
-- build_tools_prompt: 构建工具定义的 prompt
-- execute_single_call: 执行单次函数调用流程
+Reusable building blocks for Function Calling:
+- extract_tool_call: extract a tool request from model output
+- build_tools_prompt: build the tool-definition prompt
+- execute_single_call: run one tool-calling cycle
 
-这些工具将被 v3 的 Agent 循环复用。
+These helpers are reused by the agent loop in v3.
 """
 
 import json
@@ -19,21 +19,19 @@ from openai import OpenAI
 load_dotenv()
 
 
-# ── 核心工具函数（可被其他模块复用）────────────────────────────────────
+# ── Core helpers shared by later examples ─────────────────────────────────────
 
 
 def build_tools_prompt(tools: list) -> str:
-    """
-    构建工具定义的 system prompt
+    """Build the system-prompt section that describes available tools.
 
     Args:
-        tools: 工具定义列表，格式：
-            [{"name": "...", "description": "...", "parameters": {...}}]
+        tools: Tool definitions in the documented dictionary format.
 
     Returns:
-        完整的工具定义 prompt
+        A complete prompt section describing the tools and call format.
     """
-    prompt = "你有以下工具可用：\n\n"
+    prompt = "You have the following tools available:\n\n"
 
     for i, tool in enumerate(tools, 1):
         name = tool["name"]
@@ -42,7 +40,7 @@ def build_tools_prompt(tools: list) -> str:
 
         prompt += f"{i}. {name}("
 
-        # 参数列表
+        # Build the parameter list.
         if params:
             param_strs = []
             for param_name, param_info in params.items():
@@ -51,33 +49,33 @@ def build_tools_prompt(tools: list) -> str:
             prompt += ", ".join(param_strs)
 
         prompt += ")\n"
-        prompt += f"   描述：{desc}\n"
+        prompt += f"   Description: {desc}\n"
 
-        # 参数详细说明
+        # Add parameter details.
         if params:
-            prompt += "   参数：\n"
+            prompt += "   Parameters:\n"
             for param_name, param_info in params.items():
                 param_desc = param_info.get("description", "")
                 required = param_info.get("required", False)
-                req_str = "（必填）" if required else "（可选）"
+                req_str = "(required)" if required else "(optional)"
                 prompt += f"   - {param_name}: {param_desc} {req_str}\n"
         else:
-            prompt += "   参数：无\n"
+            prompt += "   Parameters: none\n"
 
         prompt += "\n"
 
-    prompt += """## 调用工具的规则
+    prompt += """## Tool-calling rules
 
-**必须**使用以下 JSON 格式（用 ```json 代码块包裹），不得使用其他格式：
+**You must** use the following JSON format inside a ```json code block:
 
 ```json
 {
-  "tool": "工具名",
-  "args": {"参数名": "参数值"}
+  "tool": "tool_name",
+  "args": {"argument_name": "argument_value"}
 }
 ```
 
-无参数时 args 写空对象：
+Use an empty object for args when there are no arguments:
 ```json
 {
   "tool": "list_skills",
@@ -85,28 +83,22 @@ def build_tools_prompt(tools: list) -> str:
 }
 ```
 
-如果不需要工具，直接用自然语言回答。**不要**用函数调用风格（如 `tool_name()`）。
+If no tool is needed, answer in natural language. Do not use function-call syntax such as `tool_name()`.
 """
     return prompt
 
 
 def extract_tool_call(content: str) -> dict | None:
-    """
-    从模型输出中提取工具调用请求
+    """Extract a tool call from model output.
 
-    Args:
-        content: 模型的输出文本
-
-    Returns:
-        如果检测到工具调用，返回 {"tool": "...", "args": {...}}
-        否则返回 None
+    Returns {"tool": "...", "args": {...}} when present, otherwise None.
     """
-    # 查找 JSON 代码块
+    # Find a JSON code block.
     json_pattern = r'```json\s*\n(.*?)\n```'
     matches = re.findall(json_pattern, content, re.DOTALL)
 
     if not matches:
-        # 兜底：查找包含 "tool" 键的 JSON 对象（支持一层嵌套）
+        # Fallback: find a JSON object containing "tool", with one level of nesting.
         json_pattern2 = r'\{(?:[^{}]|\{[^{}]*\})*"tool"(?:[^{}]|\{[^{}]*\})*\}'
         matches = re.findall(json_pattern2, content, re.DOTALL)
 
@@ -116,7 +108,7 @@ def extract_tool_call(content: str) -> dict | None:
     try:
         tool_call = json.loads(matches[0])
 
-        # 验证格式
+        # Validate the parsed object.
         if "tool" not in tool_call:
             return None
 
@@ -137,24 +129,10 @@ def execute_single_call(
     model: str = None,
     verbose: bool = False
 ) -> str:
-    """
-    执行单次 Function Calling 流程
-
-    Args:
-        client: OpenAI 客户端
-        user_message: 用户消息
-        tools: 工具定义列表
-        functions: 工具名 -> 函数对象的映射
-        system_prompt: 用户自定义的系统提示（可选）
-        model: 模型名称
-        verbose: 是否打印调试信息
-
-    Returns:
-        模型的最终回复
-    """
+    """Run one Function Calling cycle and return the model's final response."""
     model = model or os.getenv("LLM_MODEL")
 
-    # 构建完整的 system prompt
+    # Build the complete system prompt.
     tools_prompt = build_tools_prompt(tools)
     full_system_prompt = f"{system_prompt}\n\n{tools_prompt}" if system_prompt else tools_prompt
 
@@ -163,7 +141,7 @@ def execute_single_call(
         {"role": "user", "content": user_message}
     ]
 
-    # 第一次调用：让模型决定是否需要工具
+    # First call: let the model decide whether a tool is needed.
     response = client.chat.completions.create(
         model=model,
         max_tokens=1024,
@@ -172,40 +150,40 @@ def execute_single_call(
 
     content = response.choices[0].message.content
 
-    # 尝试提取工具调用
+    # Extract a tool call if present.
     tool_call = extract_tool_call(content)
 
     if tool_call is None:
-        # 没有工具调用，直接返回回复
+        # No tool call means the model has finished.
         return content
 
-    # 检测到工具调用
+    # tool call
     tool_name = tool_call["tool"]
     tool_args = tool_call["args"]
 
     if verbose:
-        print(f"  [检测到工具调用: {tool_name}，参数: {tool_args}]")
+        print(f"  [tool call: {tool_name}, args: {tool_args}]")
 
-    # 执行工具函数
+    # Execute the selected tool.
     if tool_name not in functions:
-        result = f"错误：未找到工具函数 {tool_name}"
+        result = f"Error: tool function not found: {tool_name}"
     else:
         try:
             result = functions[tool_name](**tool_args)
         except Exception as e:
-            result = f"错误：工具执行失败 - {str(e)}"
+            result = f"Error: tool execution failed - {str(e)}"
 
     if verbose:
-        print(f"  [函数返回: {result}]")
+        print(f"  [tool result: {result}]")
 
-    # 把工具调用和结果加入消息历史
+    # Add the tool call and result to the conversation history.
     messages.append({"role": "assistant", "content": content})
     messages.append({
         "role": "user",
-        "content": f"工具 {tool_name} 的执行结果：\n{result}\n\n请根据这个结果回答用户的问题。"
+        "content": f"Tool {tool_name} returned:\n{result}\n\nUse this result to answer the user's request."
     })
 
-    # 第二次调用：让模型根据工具结果生成最终回答
+    # Second call: let the model produce the final answer from the tool result.
     response = client.chat.completions.create(
         model=model,
         max_tokens=1024,
@@ -215,46 +193,46 @@ def execute_single_call(
     return response.choices[0].message.content
 
 
-# ── 示例：使用核心工具函数 ────────────────────────────────────────────
+# ── Example: use the reusable helpers ─────────────────────────────────────────
 
 
 if __name__ == "__main__":
-    # 初始化客户端
+    # Initialize the client.
     client = OpenAI(
         api_key=os.getenv("LLM_API_KEY"),
         base_url=os.getenv("LLM_BASE_URL")
     )
 
-    # 定义工具函数
+    # Define tool functions.
     def get_current_time() -> str:
-        """返回当前时间字符串"""
+        """Return the current local date and time."""
         return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     def calculate(expression: str) -> str:
-        """安全计算数学表达式"""
+        """Safely evaluate a basic mathematical expression."""
         try:
             allowed = set("0123456789+-*/.() ")
             if not all(c in allowed for c in expression):
-                return "错误：只支持基本数学运算"
+                return "Error: only basic arithmetic is supported"
             result = eval(expression)
             return str(result)
         except Exception as e:
-            return f"计算错误：{e}"
+            return f"Calculation error: {e}"
 
-    # 工具注册
+    # Register tools.
     tools = [
         {
             "name": "get_current_time",
-            "description": "获取当前的日期和时间",
+            "description": "Get the current date and time",
             "parameters": {}
         },
         {
             "name": "calculate",
-            "description": "计算数学表达式",
+            "description": "Evaluate a mathematical expression",
             "parameters": {
                 "expression": {
                     "type": "str",
-                    "description": "数学表达式，如 '(3 + 5) * 2'",
+                    "description": "Mathematical expression, such as '(3 + 5) * 2'",
                     "required": True
                 }
             }
@@ -266,15 +244,15 @@ if __name__ == "__main__":
         "calculate": calculate,
     }
 
-    # 测试
+    # Demo questions.
     questions = [
-        "现在几点了？",
-        "帮我计算 (123 + 456) * 2",
-        "你好！今天天气怎么样？",
+        "What time is it?",
+        "Calculate (123 + 456) * 2.",
+        "Hello! How is the weather?",
     ]
 
     for q in questions:
-        print(f"\n问：{q}")
+        print(f"\nQuestion: {q}")
         answer = execute_single_call(
             client=client,
             user_message=q,
@@ -282,4 +260,4 @@ if __name__ == "__main__":
             functions=functions,
             verbose=True
         )
-        print(f"答：{answer}")
+        print(f"Answer: {answer}")
