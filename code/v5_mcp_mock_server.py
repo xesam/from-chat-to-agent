@@ -1,23 +1,23 @@
 """
-v5 补充：纯 Python 的 Mock MCP Server
+v5 supplement: pure-Python mock MCP server
 
-这是一个教学用的最小 MCP Server 实现，用来演示 MCP 协议本身。
-全程纯 Python，不依赖任何外部运行时。
+A minimal teaching implementation of an MCP server that demonstrates the protocol itself.
+It uses only Python and requires no external runtime.
 
-提供以下工具：
-- echo: 回显文本
-- add: 两数求和
-- greet: 生成问候语
-- read_file: 读取文件内容
-- list_directory: 列出目录下的文件
-- write_file: 写入文件内容
+Available tools:
+- echo: echo text
+- add: add two numbers
+- greet: generate a greeting
+- read_file: read file contents
+- list_directory: list directory entries
+- write_file: write file contents
 
-运行方式：
-1. 启动 Mock Server（在一个终端）：
+Usage:
+1. Start the mock server in one terminal:
    python code/v5_mcp_mock_server.py
 
-2. 修改 v5_mcp_agent.py 连接到这个 Mock Server（在另一个终端）：
-   # 替换 mcp.connect() 的 command 参数为：
+2. Connect v5_mcp_agent.py to this mock server from another terminal:
+   # Set the command argument in mcp.connect() to:
    command=["python", "code/v5_mcp_mock_server.py"]
 """
 
@@ -27,19 +27,19 @@ import os
 
 
 class MockMCPServer:
-    """最小的 MCP Server 实现，通过 stdio 通信"""
+    """Minimal MCP server implementation using stdio."""
 
     def __init__(self):
         self.tools = [
             {
                 "name": "echo",
-                "description": "返回输入的文本",
+                "description": "Echo the input text",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "text": {
                             "type": "string",
-                            "description": "要回显的文本"
+                            "description": "Text to echo"
                         }
                     },
                     "required": ["text"]
@@ -47,17 +47,17 @@ class MockMCPServer:
             },
             {
                 "name": "add",
-                "description": "计算两个数字的和",
+                "description": "Add two numbers",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "a": {
                             "type": "number",
-                            "description": "第一个数字"
+                            "description": "First number"
                         },
                         "b": {
                             "type": "number",
-                            "description": "第二个数字"
+                            "description": "Second number"
                         }
                     },
                     "required": ["a", "b"]
@@ -65,13 +65,13 @@ class MockMCPServer:
             },
             {
                 "name": "greet",
-                "description": "生成问候语",
+                "description": "Generate a greeting",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "name": {
                             "type": "string",
-                            "description": "要问候的名字"
+                            "description": "Name to greet"
                         }
                     },
                     "required": ["name"]
@@ -79,13 +79,13 @@ class MockMCPServer:
             },
             {
                 "name": "read_file",
-                "description": "读取指定路径的文件内容",
+                "description": "Read the contents of a file at a path",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "path": {
                             "type": "string",
-                            "description": "要读取的文件路径"
+                            "description": "File path to read"
                         }
                     },
                     "required": ["path"]
@@ -93,13 +93,13 @@ class MockMCPServer:
             },
             {
                 "name": "list_directory",
-                "description": "列出指定目录下的文件和子目录",
+                "description": "List files and subdirectories in a directory",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "path": {
                             "type": "string",
-                            "description": "要列出的目录路径"
+                            "description": "Directory path to list"
                         }
                     },
                     "required": ["path"]
@@ -107,17 +107,17 @@ class MockMCPServer:
             },
             {
                 "name": "write_file",
-                "description": "将内容写入指定路径的文件",
+                "description": "Write content to a file at a path",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "path": {
                             "type": "string",
-                            "description": "要写入的文件路径"
+                            "description": "File path to write"
                         },
                         "content": {
                             "type": "string",
-                            "description": "要写入的文件内容"
+                            "description": "Content to write"
                         }
                     },
                     "required": ["path", "content"]
@@ -126,7 +126,7 @@ class MockMCPServer:
         ]
 
     def handle_initialize(self, params):
-        """处理 initialize 请求"""
+        """Handle the initialize request."""
         return {
             "protocolVersion": "2024-11-05",
             "capabilities": {
@@ -139,11 +139,11 @@ class MockMCPServer:
         }
 
     def handle_tools_list(self, params):
-        """处理 tools/list 请求"""
+        """Handle the tools/list request."""
         return {"tools": self.tools}
 
     def handle_tools_call(self, params):
-        """处理 tools/call 请求"""
+        """Handle the tools/call request."""
         tool_name = params["name"]
         arguments = params["arguments"]
 
@@ -152,28 +152,28 @@ class MockMCPServer:
         elif tool_name == "add":
             result_text = str(arguments["a"] + arguments["b"])
         elif tool_name == "greet":
-            result_text = f"你好，{arguments['name']}！"
+            result_text = f"Hello, {arguments['name']}！"
         elif tool_name == "read_file":
             try:
                 with open(arguments["path"], "r", encoding="utf-8") as f:
                     result_text = f.read()
             except Exception as e:
-                result_text = f"读取文件失败：{e}"
+                result_text = f"Failed to read file: {e}"
         elif tool_name == "list_directory":
             try:
                 entries = os.listdir(arguments["path"])
                 result_text = "\n".join(entries)
             except Exception as e:
-                result_text = f"列出目录失败：{e}"
+                result_text = f"Failed to list directory: {e}"
         elif tool_name == "write_file":
             try:
                 with open(arguments["path"], "w", encoding="utf-8") as f:
                     f.write(arguments["content"])
-                result_text = f"文件已写入：{arguments['path']}"
+                result_text = f"File written: {arguments['path']}"
             except Exception as e:
-                result_text = f"写入文件失败：{e}"
+                result_text = f"Failed to write file: {e}"
         else:
-            result_text = f"未知工具: {tool_name}"
+            result_text = f"Unknown tool: {tool_name}"
 
         return {
             "content": [
@@ -185,7 +185,7 @@ class MockMCPServer:
         }
 
     def run(self):
-        """运行 Server，监听 stdin 并响应"""
+        """Run the server and respond to requests from stdin."""
         for line in sys.stdin:
             try:
                 request = json.loads(line.strip())
@@ -193,7 +193,7 @@ class MockMCPServer:
                 params = request.get("params", {})
                 request_id = request.get("id")
 
-                # 处理不同的方法
+                # Dispatch the method.
                 if method == "initialize":
                     result = self.handle_initialize(params)
                 elif method == "tools/list":
@@ -201,12 +201,12 @@ class MockMCPServer:
                 elif method == "tools/call":
                     result = self.handle_tools_call(params)
                 elif method == "notifications/initialized":
-                    # 通知类消息，不需要响应
+                    # Notifications do not receive responses.
                     continue
                 else:
-                    result = {"error": f"未知方法: {method}"}
+                    result = {"error": f"Unknown method: {method}"}
 
-                # 返回响应（只有 request 才需要响应，notification 不需要）
+                # Requests receive responses; notifications do not.
                 if request_id is not None:
                     response = {
                         "jsonrpc": "2.0",

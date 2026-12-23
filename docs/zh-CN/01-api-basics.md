@@ -1,5 +1,7 @@
 # 第一章：OpenAI 兼容对话 API 基础
 
+简体中文 | [English](../en/01-api-basics.md)
+
 ## 本章目标
 
 - [ ] 理解 OpenAI API 的请求/响应结构

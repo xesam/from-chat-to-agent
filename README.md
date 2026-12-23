@@ -1,3 +1,5 @@
+简体中文 | [English](README.en.md)
+
 # 从零理解 AI Agent：一个给初学者的教学项目
 
 这个项目里，我们将**一步一步搭出一个最小可用的 AI Agent**，从最简单的"调一次模型 API"，到能自主多步推理、能动态接入外部工具、能加载可复用行为模块，再到能压缩过长的对话历史、能把任务委派给子 Agent，最后拼出一个读代码、改代码、跑测试的编码 Agent。整个过程不借助任何 Agent 框架，全部用 Python 手搓。祛魅`AI Agent`：
@@ -114,23 +116,23 @@ python code/v1_1_hello_gpt.py
 
 | 版本 | 文件 | 这一版只新增了什么 | 对应文档 |
 |------|------|-------------------|---------|
-| v1.1 | `code/v1_1_hello_gpt.py` | 让 Python 和大模型对话 | [01-api-basics.md](docs/01-api-basics.md) |
-| v1.2 | `code/v1_2_conversation.py` | 记住前面的聊天记录 | [01-api-basics.md](docs/01-api-basics.md) |
-| v2 | `code/v2_with_functions.py` | 让模型"使用工具" | [02-function-calling.md](docs/02-function-calling.md) |
-| v3 | `code/v3_agent_loop.py` | 让模型连续多步完成任务 | [03-agent-loop.md](docs/03-agent-loop.md) |
-| v4 | `code/v4_web_summarizer.py` | 把前面的能力组合成网页总结器 | [04-web-summarizer.md](docs/04-web-summarizer.md) |
-| v5 | `code/v5_mcp_agent.py` | 用统一协议接入外部工具 | [05-mcp-integration.md](docs/05-mcp-integration.md) |
-| v6 | `code/v6_agent_with_skills.py` | 给 Agent 增加可复用的行为模块 | [06-skills.md](docs/06-skills.md) |
-| v7 | `code/v7_context_management.py` | 对话历史过长时自动压缩 | [07-context-management.md](docs/07-context-management.md) |
-| v8 | `code/v8_sub_agent.py` | 把任务委派给子 Agent | [08-sub-agent.md](docs/08-sub-agent.md) |
-| v9 | `code/v9_coding_agent.py` | 读代码、改代码、跑测试的编码 Agent | [09-coding-agent.md](docs/09-coding-agent.md) |
+| v1.1 | `code/v1_1_hello_gpt.py` | 让 Python 和大模型对话 | [01-api-basics.md](docs/zh-CN/01-api-basics.md) |
+| v1.2 | `code/v1_2_conversation.py` | 记住前面的聊天记录 | [01-api-basics.md](docs/zh-CN/01-api-basics.md) |
+| v2 | `code/v2_with_functions.py` | 让模型"使用工具" | [02-function-calling.md](docs/zh-CN/02-function-calling.md) |
+| v3 | `code/v3_agent_loop.py` | 让模型连续多步完成任务 | [03-agent-loop.md](docs/zh-CN/03-agent-loop.md) |
+| v4 | `code/v4_web_summarizer.py` | 把前面的能力组合成网页总结器 | [04-web-summarizer.md](docs/zh-CN/04-web-summarizer.md) |
+| v5 | `code/v5_mcp_agent.py` | 用统一协议接入外部工具 | [05-mcp-integration.md](docs/zh-CN/05-mcp-integration.md) |
+| v6 | `code/v6_agent_with_skills.py` | 给 Agent 增加可复用的行为模块 | [06-skills.md](docs/zh-CN/06-skills.md) |
+| v7 | `code/v7_context_management.py` | 对话历史过长时自动压缩 | [07-context-management.md](docs/zh-CN/07-context-management.md) |
+| v8 | `code/v8_sub_agent.py` | 把任务委派给子 Agent | [08-sub-agent.md](docs/zh-CN/08-sub-agent.md) |
+| v9 | `code/v9_coding_agent.py` | 读代码、改代码、跑测试的编码 Agent | [09-coding-agent.md](docs/zh-CN/09-coding-agent.md) |
 
 推荐顺序：
 
 - **主线**：`v1.1 → v1.2 → v2 → v3 → v4` —— 走完这部分，就能理解 Agent 的核心原理
 - **进阶扩展**：`v5 → v9` —— 走完这部分，就能理解工具接入和行为策略怎么模块化，对话历史变长后怎么管理，怎么把任务委派给子 Agent，以及编码 Agent 是由什么组成的
 
-学完主线之前，推荐先读 [docs/00-overview.md](docs/00-overview.md) 把整体脉络打通。
+学完主线之前，推荐先读 [docs/00-overview.md](docs/zh-CN/00-overview.md) 把整体脉络打通。
 
 ## 建议学习方法
 
@@ -148,8 +150,8 @@ python code/v1_1_hello_gpt.py
 
 ```
 code/      # 每一版的代码实现（v1.1 ~ v9）
-docs/      # 每一版对应的讲解文档
-skills/    # v6 用到的 Skill 示例文件
+docs/      # 按语言组织的讲解文档（zh-CN、en，未来可增加 zh-TW）
+skills/    # 按语言组织的 Skill 示例文件（zh-CN、en）
 examples/  # v9 用到的示例项目
 ```
 
@@ -157,8 +159,8 @@ examples/  # v9 用到的示例项目
 
 完成主线教程之后，如果想了解一些相关的常见概念，可以看这三篇附录：
 
-- [CLAUDE.md / AGENTS.md 有什么用](docs/appendix/claude-agents-md.md) —— 这些文件如何进入 system prompt、MCP 工具如何让模型感知
-- [为什么缓存命中这么便宜？](docs/appendix/prompt-caching.md) —— 为什么 system prompt 稳定时请求变快、变便宜
-- [常见问题](docs/appendix/faq.md) —— 配置不生效、工具调不起来、Skill 冲突等实际问题的解法
+- [CLAUDE.md / AGENTS.md 有什么用](docs/zh-CN/appendix/claude-agents-md.md) —— 这些文件如何进入 system prompt、MCP 工具如何让模型感知
+- [为什么缓存命中这么便宜？](docs/zh-CN/appendix/prompt-caching.md) —— 为什么 system prompt 稳定时请求变快、变便宜
+- [常见问题](docs/zh-CN/appendix/faq.md) —— 配置不生效、工具调不起来、Skill 冲突等实际问题的解法
 
 > 建议先跑通主线（v1.1 → v4），理解"怎么用"之后再看原理，会更有感觉。

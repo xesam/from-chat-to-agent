@@ -1,5 +1,7 @@
 # 第二章：Function Calling
 
+简体中文 | [English](../en/02-function-calling.md)
+
 ## 本章目标
 
 - [ ] 理解 Function Calling 的工作原理

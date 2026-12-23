@@ -1,5 +1,7 @@
 # 第六章：Skill 机制
 
+简体中文 | [English](../en/06-skills.md)
+
 ## 本章目标
 
 - [ ] 理解 Skill 机制解决的问题

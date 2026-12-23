@@ -1,5 +1,7 @@
 # 第四章：网页总结工具
 
+简体中文 | [English](../en/04-web-summarizer.md)
+
 ## 本章目标
 
 - [ ] 理解如何将 Agent 框架应用到真实场景

@@ -1,12 +1,12 @@
 """
 v6: Agent with Skills
 
-在 v3 AgentLoop 框架基础上添加 Skill 机制：
-- Skill: 封装可复用的行为模式（系统提示 + 工具组合 + 执行策略）
-- 运行时动态加载：Agent 可以在对话中按需激活 Skill
-- Skill 定义：Markdown 文件，包含 frontmatter 元数据和指令内容
+Add a Skill mechanism on top of the v3 AgentLoop:
+- Skill packages a reusable behavior pattern: instructions, tools, and execution strategy
+- Skills can be activated dynamically during a conversation
+- Skills are Markdown files with frontmatter metadata and instructions
 
-架构：AgentLoop（v3） + SkillManager（动态加载） → 复用 Function Calling（v2）
+Architecture: AgentLoop (v3) + SkillManager (dynamic loading) → Function Calling (v2)
 """
 
 import os
@@ -23,14 +23,14 @@ load_dotenv()
 
 class Skill:
     """
-    Skill 封装了一个可复用的行为模式
+    A Skill packages a reusable behavior pattern.
 
-    包含：
-    - name: Skill 名称
-    - description: 简短描述（用于 Agent 决定是否激活）
-    - instructions: 详细指令（加载后注入到系统提示）
-    - tools: 该 Skill 需要的工具列表（可选）
-    - examples: 使用示例（可选）
+    Fields:
+    - name: Skill name
+    - description: short description used by the agent to decide whether to activate it
+    - instructions: detailed instructions injected into the system prompt after activation
+    - tools: optional list of tools required by the Skill
+    - examples: optional usage examples
     """
 
     def __init__(self, name: str, description: str, instructions: str,
@@ -43,11 +43,11 @@ class Skill:
 
     @classmethod
     def from_file(cls, file_path: str) -> 'Skill':
-        """从 Markdown 文件加载 Skill"""
+        """Load a Skill from a Markdown file."""
         with open(file_path, 'r', encoding='utf-8') as f:
             content = f.read()
 
-        # 解析 frontmatter
+        # Parse frontmatter.
         if content.startswith('---'):
             parts = content.split('---', 2)
             if len(parts) >= 3:
@@ -69,63 +69,63 @@ class Skill:
 
 class SkillManager:
     """
-    Skill 管理器，负责：
-    1. 发现和加载 Skill 定义文件
-    2. 提供 Skill 列表给 AgentLoop
-    3. 按需激活 Skill（注入指令到系统提示）
+    Skill manager responsibilities:
+    1. Discover and load Skill definitions
+    2. Expose the Skill list to AgentLoop
+    3. Activate Skills on demand and inject their instructions
     """
 
     def __init__(self, skills_dir: str = None):
         if skills_dir is None:
-            skills_dir = str(Path(__file__).parent.parent / "skills")
+            skills_dir = str(Path(__file__).parent.parent / "skills" / "en")
         self.skills_dir = Path(skills_dir)
         self.skills: Dict[str, Skill] = {}
         self.active_skills: List[str] = []
 
-        # 自动发现并加载所有 Skill
+        # Discover and load all Skills automatically.
         self._discover_skills()
 
     def _discover_skills(self):
-        """扫描 skills 目录，加载所有 .md 文件"""
+        """Scan the skills directory and load all Markdown files."""
         if not self.skills_dir.exists():
-            print(f"[SkillManager] Skills 目录不存在: {self.skills_dir}")
+            print(f"[SkillManager] Skills directory does not exist: {self.skills_dir}")
             return
 
         for skill_file in self.skills_dir.glob("*.md"):
             try:
                 skill = Skill.from_file(str(skill_file))
                 self.skills[skill.name] = skill
-                print(f"[SkillManager] 加载 Skill: {skill.name}")
+                print(f"[SkillManager] Loaded Skill: {skill.name}")
             except Exception as e:
-                print(f"[SkillManager] 加载失败 {skill_file}: {e}")
+                print(f"[SkillManager] Failed to load {skill_file}: {e}")
 
     def list_skills(self) -> List[Dict[str, str]]:
-        """返回所有可用 Skill 的列表"""
+        """Return all available Skills."""
         return [
             {"name": skill.name, "description": skill.description}
             for skill in self.skills.values()
         ]
 
     def activate_skill(self, skill_name: str) -> bool:
-        """激活一个 Skill"""
+        """Activate a Skill."""
         if skill_name not in self.skills:
-            print(f"[SkillManager] Skill 不存在: {skill_name}")
+            print(f"[SkillManager] Skill not found: {skill_name}")
             return False
 
         if skill_name not in self.active_skills:
             self.active_skills.append(skill_name)
-            print(f"[SkillManager] 激活 Skill: {skill_name}")
+            print(f"[SkillManager] Activated Skill: {skill_name}")
 
         return True
 
     def deactivate_skill(self, skill_name: str):
-        """停用一个 Skill"""
+        """Deactivate a Skill."""
         if skill_name in self.active_skills:
             self.active_skills.remove(skill_name)
-            print(f"[SkillManager] 停用 Skill: {skill_name}")
+            print(f"[SkillManager] Deactivated Skill: {skill_name}")
 
     def get_active_instructions(self) -> str:
-        """获取所有激活 Skill 的指令"""
+        """Return instructions for all active Skills."""
         if not self.active_skills:
             return ""
 
@@ -137,7 +137,7 @@ class SkillManager:
         return "\n\n---\n\n".join(instructions)
 
     def get_required_tools(self) -> List[str]:
-        """获取所有激活 Skill 需要的工具列表"""
+        """Return the tools required by all active Skills."""
         tools = set()
         for skill_name in self.active_skills:
             skill = self.skills[skill_name]
@@ -147,37 +147,37 @@ class SkillManager:
 
 class SkillEnabledAgentLoop(AgentLoop):
     """
-    支持 Skill 的 AgentLoop
+    AgentLoop with Skill support
 
-    扩展 v3 的 AgentLoop 类，添加：
-    1. SkillManager 集成
-    2. 内置 activate_skill 和 list_skills 工具
-    3. 动态系统提示（包含激活的 Skill 指令）
+    Extend the v3 AgentLoop with:
+    1. SkillManager integration
+    2. Built-in activate_skill and list_skills tools
+    3. A dynamic system prompt containing active Skill instructions
     """
 
     def __init__(self, tools: list, functions: dict, skills_dir: str = None,
                  max_iterations: int = 10, verbose: bool = False):
-        # skills 目录默认为项目根目录下的 skills/
+        # Default to the project-level skills directory.
         if skills_dir is None:
-            skills_dir = str(Path(__file__).parent.parent / "skills")
+            skills_dir = str(Path(__file__).parent.parent / "skills" / "en")
 
-        # 初始化 SkillManager
+        # Initialize SkillManager.
         self.skill_manager = SkillManager(skills_dir)
 
-        # 添加 Skill 管理工具
+        # Add Skill management tools.
         skill_tools = [
             {
                 "name": "list_skills",
-                "description": "列出所有可用的 Skill",
+                "description": "List all available Skills",
                 "parameters": {}
             },
             {
                 "name": "activate_skill",
-                "description": "激活一个 Skill 来获得特定领域的能力",
+                "description": "Activate a Skill. 来获得特定领域的能力",
                 "parameters": {
                     "skill_name": {
                         "type": "str",
-                        "description": "要激活的 Skill 名称",
+                        "description": "Name of the Skill to activate",
                         "required": True
                     }
                 }
@@ -191,17 +191,17 @@ class SkillEnabledAgentLoop(AgentLoop):
                 indent=2
             ),
             "activate_skill": lambda skill_name: (
-                "Skill 已激活，现在你可以使用该 Skill 的能力了"
+                "Skill activated. Its instructions are now available."
                 if self.skill_manager.activate_skill(skill_name)
-                else f"Skill 不存在: {skill_name}"
+                else f"Skill not found: {skill_name}"
             )
         }
 
-        # 合并工具和函数
+        # Merge tool definitions and functions.
         all_tools = tools + skill_tools
         all_functions = {**functions, **skill_functions}
 
-        # 调用父类初始化
+        # Initialize the parent AgentLoop.
         super().__init__(
             tools=all_tools,
             functions=all_functions,
@@ -210,35 +210,35 @@ class SkillEnabledAgentLoop(AgentLoop):
         )
 
     def _build_system_prompt(self, base_prompt: str = None) -> str:
-        """构建当前激活状态下的系统提示"""
+        """Build the system prompt for the current active Skills."""
         parts = []
         if base_prompt:
             parts.append(base_prompt)
         skill_instructions = self.skill_manager.get_active_instructions()
         if skill_instructions:
-            parts.append("# 激活的 Skills\n\n" + skill_instructions)
+            parts.append("# Active Skills\n\n" + skill_instructions)
         parts.append(self.tools_prompt)
         return "\n\n".join(parts)
 
     def run(self, user_message: str, system_prompt: str = None) -> str:
         """
-        运行 Agent，支持动态系统提示
+        Run the agent with a dynamically updated system prompt.
 
-        系统提示 = 基础提示 + 激活的 Skill 指令 + 工具描述
-        Skill 激活后在同轮循环内立即更新系统提示，无需重新发起对话。
+        The system prompt combines the base prompt, active Skill instructions, and tool descriptions.
+        When a Skill is activated, update the system prompt immediately within the same loop.
         """
-        self._base_prompt = system_prompt  # 保存供重建用
+        self._base_prompt = system_prompt  # Keep the base prompt for rebuilding.
         messages = [
             {"role": "system", "content": self._build_system_prompt(system_prompt)},
             {"role": "user", "content": user_message}
         ]
 
-        # 执行 Agent 循环（复用父类逻辑）
+        # Run the agent loop.
         for iteration in range(self.max_iterations):
             if self.verbose:
-                print(f"\n[迭代 {iteration + 1}]")
+                print(f"\n[Iteration {iteration + 1}]")
 
-            # 调用 LLM
+            # Call the model.
             response = self.client.chat.completions.create(
                 model=self.model,
                 max_tokens=2048,
@@ -247,62 +247,62 @@ class SkillEnabledAgentLoop(AgentLoop):
 
             content = response.choices[0].message.content
 
-            # 提取工具调用
+            # Extract the tool call.
             from v2_with_functions import extract_tool_call
             tool_call = extract_tool_call(content)
 
             if tool_call is None:
-                # 没有工具调用，任务完成
+                # No tool call means the task is complete.
                 return content
 
-            # 执行工具
+            # Execute the tool.
             tool_name = tool_call["tool"]
             tool_args = tool_call["args"]
 
             if self.verbose:
-                print(f"  [调用工具: {tool_name}，参数: {tool_args}]")
+                print(f"  [Calling tool: {tool_name}, args: {tool_args}]")
 
             if tool_name not in self.functions:
-                result = f"错误：未找到工具 {tool_name}"
+                result = f"Error: tool not found: {tool_name}"
             else:
                 try:
                     result = self.functions[tool_name](**tool_args)
                 except Exception as e:
-                    result = f"错误：工具执行失败 - {str(e)}"
+                    result = f"Error: tool execution failed - {str(e)}"
 
             if self.verbose:
-                print(f"  [返回: {result}]")
+                print(f"  [Result: {result}]")
 
-            # Skill 刚被激活：更新 system message 让指令立即生效
+            # If a Skill was just activated, rebuild the system message immediately.
             if tool_name == "activate_skill":
                 messages[0] = {
                     "role": "system",
                     "content": self._build_system_prompt(self._base_prompt)
                 }
                 if self.verbose:
-                    print(f"  [系统提示已更新，新激活的 Skill 指令已注入]")
+                    print(f"  [System prompt updated with the newly activated Skill]")
 
-            # 把结果加入消息历史
+            # Add the tool result to message history.
             messages.append({"role": "assistant", "content": content})
             messages.append({
                 "role": "user",
-                "content": f"工具 {tool_name} 的执行结果：\n{result}\n\n请继续。"
+                "content": f"Tool {tool_name} returned:\n{result}\n\nContinue."
             })
 
-        return "错误：超过最大迭代次数"
+        return "Error: maximum iterations exceeded"
 
 
-# ── 示例：使用 Skills ────────────────────────────────────────────────
+# ── Example: use Skills ────────────────────────────────────────────────
 
 
 if __name__ == "__main__":
     import httpx
     from bs4 import BeautifulSoup
 
-    # ── 定义工具函数 ───────────────────────────────────────────────────
+    # ── Define the tool function ───────────────────────────────────────────────────
 
     def fetch_webpage(url: str) -> str:
-        """抓取网页内容并提取纯文本"""
+        """Fetch a web page and extract readable text."""
         try:
             headers = {"User-Agent": "Mozilla/5.0 (compatible; summarizer-bot/1.0)"}
             resp = httpx.get(url, timeout=15, follow_redirects=True, headers=headers)
@@ -310,21 +310,21 @@ if __name__ == "__main__":
             soup = BeautifulSoup(resp.text, "html.parser")
             for tag in soup(["script", "style", "nav", "footer", "header", "aside"]):
                 tag.decompose()
-            title = soup.title.string.strip() if soup.title else "（无标题）"
+            title = soup.title.string.strip() if soup.title else "(untitled)"
             body = soup.get_text(separator="\n", strip=True)
-            content = f"页面标题：{title}\n\n{body}"
-            return content[:8000] + "\n...[已截断]" if len(content) > 8000 else content
+            content = f"Page title: {title}\n\n{body}"
+            return content[:8000] + "\n...[truncated]" if len(content) > 8000 else content
         except Exception as e:
-            return f"错误：{str(e)}"
+            return f"Error: {str(e)}"
 
     tools = [
         {
             "name": "fetch_webpage",
-            "description": "抓取指定 URL 的网页内容，返回页面标题和正文文本",
+            "description": "Fetch a URL and return its title and body text",
             "parameters": {
                 "url": {
                     "type": "str",
-                    "description": "要抓取的网页 URL",
+                    "description": "URL to fetch",
                     "required": True
                 }
             }
@@ -333,35 +333,35 @@ if __name__ == "__main__":
 
     functions = {"fetch_webpage": fetch_webpage}
 
-    # ── 创建 AgentLoop ──────────────────────────────────────────────────
+    # ── Create AgentLoop ──────────────────────────────────────────────────
     agent = SkillEnabledAgentLoop(
         tools=tools,
         functions=functions,
         verbose=True
     )
 
-    # ── 测试 1: 列出可用 Skills ────────────────────────────────────────
+    # ── Test 1: list available Skills ────────────────────────────────────────
     print("=" * 60)
-    print("测试 1: 列出可用 Skills")
+    print("Test 1: List available Skills")
     print("=" * 60)
-    response = agent.run("列出所有可用的 Skills")
-    print(f"\n答：{response}\n")
+    response = agent.run("List all available Skillss")
+    print(f"\nAnswer: {response}\n")
 
-    # ── 测试 2: 激活 Skill 后使用 ─────────────────────────────────────
+    # ── Test 2: activate and use a Skill ─────────────────────────────────────
     print("=" * 60)
-    print("测试 2: 激活 web_summarizer skill 并总结网页")
+    print("Test 2: Activate web_summarizer and summarize a page")
     print("=" * 60)
     response = agent.run(
-        "激活 web_summarizer skill，然后总结这个网页：https://example.com"
+        "Activate the web_summarizer skill, then summarize https://example.com."
     )
-    print(f"\n答：{response}\n")
+    print(f"\nAnswer: {response}\n")
 
-    # ── 测试 3: 同一 Agent 实例激活另一个 Skill ────────────────────────
+    # ── Test 3: activate another Skill in the same agent instance ────────────────────────
     print("=" * 60)
-    print("测试 3: 激活 code_explainer skill 并解释代码")
+    print("Test 3: Activate code_explainer and explain code")
     print("=" * 60)
     response = agent.run(
-        "激活 code_explainer skill，然后解释这段代码：\n"
+        "Activate the code_explainer skill, then explain this code:\n"
         "def fib(n):\n    return n if n <= 1 else fib(n-1) + fib(n-2)"
     )
-    print(f"\n答：{response}\n")
+    print(f"\nAnswer: {response}\n")

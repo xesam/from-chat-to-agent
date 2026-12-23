@@ -1,5 +1,7 @@
 # 第三章：Agent 循环
 
+简体中文 | [English](../en/03-agent-loop.md)
+
 ## 本章目标
 
 - [ ] 理解 Agent 循环的完整架构
