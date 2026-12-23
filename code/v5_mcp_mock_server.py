@@ -152,7 +152,7 @@ class MockMCPServer:
         elif tool_name == "add":
             result_text = str(arguments["a"] + arguments["b"])
         elif tool_name == "greet":
-            result_text = f"Hello, {arguments['name']}！"
+            result_text = f"Hello, {arguments['name']}!"
         elif tool_name == "read_file":
             try:
                 with open(arguments["path"], "r", encoding="utf-8") as f:

@@ -1,14 +1,15 @@
 """
 v7: Context management
 
-Add one capability to v3 AgentLoop: automatically compress old messages when conversation history approaches the context budget.
-- Preserve conversation history across multiple run() calls
-- Use API token usage to decide when history exceeds the budget
-- Summarize older turns into the system prompt while keeping recent turns verbatim
+Add one capability to v3 AgentLoop: automatically compress older messages as
+conversation history approaches its context budget.
+- Preserve history across run() calls.
+- Use API token usage to determine when history exceeds the budget.
+- Summarize older turns while keeping recent turns verbatim.
 
 Usage:
-  python code/v7_context_management.py            # Summarize old turns (default)
-  python code/v7_context_management.py truncate   # Drop old turns for comparison
+  python code/v7_context_management.py            # Summarize older turns (default)
+  python code/v7_context_management.py truncate   # Drop older turns for comparison
 """
 
 import sys
@@ -34,14 +35,7 @@ Record only what actually happened. Do not infer. Output the summary directly.""
 
 
 class ContextManagedAgentLoop(AgentLoop):
-    """
-    Agent loop with context management
-
-    Extend v3 AgentLoop with:
-    - self.turns: turn-based history preserved across run() calls
-    - Record token usage and compress older turns after context_budget is exceeded
-    - Two strategies: summarize and truncate
-    """
+    """Agent loop with cross-turn history and context-budget management."""
 
     def __init__(
         self,
@@ -237,7 +231,7 @@ if __name__ == "__main__":
     agent = ContextManagedAgentLoop(
         tools=tools,
         functions=FUNCTIONS,
-        system_prompt="你是这个 AI Agent 教学项目的学习assistant，回答要简洁。",
+        system_prompt="You are a concise learning assistant for this AI agent tutorial project.",
         context_budget=3000,  # Deliberately small so the demo triggers compression quickly.
         keep_recent_turns=1,
         strategy=strategy,
@@ -255,6 +249,6 @@ if __name__ == "__main__":
     print(f"Compression strategy: {strategy}")
     for user_message in conversation:
         print("\n" + "=" * 50)
-        print(f"user：{user_message}")
+        print(f"User: {user_message}")
         reply = agent.run(user_message)
-        print(f"\nassistant：{reply}")
+        print(f"\nAssistant: {reply}")

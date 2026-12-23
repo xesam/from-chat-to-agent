@@ -40,7 +40,7 @@ def build_tools_prompt(tools: list) -> str:
 
         prompt += f"{i}. {name}("
 
-# Build the parameter list.
+        # Build the parameter list.
         if params:
             param_strs = []
             for param_name, param_info in params.items():
@@ -51,7 +51,7 @@ def build_tools_prompt(tools: list) -> str:
         prompt += ")\n"
         prompt += f"   Description: {desc}\n"
 
-# Add parameter details.
+        # Add parameter details.
         if params:
             prompt += "   Parameters:\n"
             for param_name, param_info in params.items():
@@ -93,12 +93,12 @@ def extract_tool_call(content: str) -> dict | None:
 
     Returns {"tool": "...", "args": {...}} when present, otherwise None.
     """
-# Find a JSON code block.
+    # Find a JSON code block.
     json_pattern = r'```json\s*\n(.*?)\n```'
     matches = re.findall(json_pattern, content, re.DOTALL)
 
     if not matches:
-# Fallback: find a JSON object containing "tool", with one level of nesting.
+        # Fallback: find a JSON object containing "tool", with one level of nesting.
         json_pattern2 = r'\{(?:[^{}]|\{[^{}]*\})*"tool"(?:[^{}]|\{[^{}]*\})*\}'
         matches = re.findall(json_pattern2, content, re.DOTALL)
 
@@ -108,7 +108,7 @@ def extract_tool_call(content: str) -> dict | None:
     try:
         tool_call = json.loads(matches[0])
 
-# Validate the parsed object.
+        # Validate the parsed object.
         if "tool" not in tool_call:
             return None
 
@@ -132,7 +132,7 @@ def execute_single_call(
     """Run one Function Calling cycle and return the model's final response."""
     model = model or os.getenv("LLM_MODEL")
 
-# Build the complete system prompt.
+    # Build the complete system prompt.
     tools_prompt = build_tools_prompt(tools)
     full_system_prompt = f"{system_prompt}\n\n{tools_prompt}" if system_prompt else tools_prompt
 
@@ -141,7 +141,7 @@ def execute_single_call(
         {"role": "user", "content": user_message}
     ]
 
-# First call: let the model decide whether a tool is needed.
+    # First call: let the model decide whether a tool is needed.
     response = client.chat.completions.create(
         model=model,
         max_tokens=1024,
@@ -150,11 +150,11 @@ def execute_single_call(
 
     content = response.choices[0].message.content
 
-# Extract a tool call if present.
+    # Extract a tool call if present.
     tool_call = extract_tool_call(content)
 
     if tool_call is None:
-# No tool call means the model has finished.
+        # No tool call means the model has finished.
         return content
 
     # tool call
@@ -162,9 +162,9 @@ def execute_single_call(
     tool_args = tool_call["args"]
 
     if verbose:
-        print(f"  [tool call: {tool_name}，args: {tool_args}]")
+        print(f"  [tool call: {tool_name}, args: {tool_args}]")
 
-# Execute the selected tool.
+    # Execute the selected tool.
     if tool_name not in functions:
         result = f"Error: tool function not found: {tool_name}"
     else:
@@ -176,14 +176,14 @@ def execute_single_call(
     if verbose:
         print(f"  [tool result: {result}]")
 
-# Add the tool call and result to the conversation history.
+    # Add the tool call and result to the conversation history.
     messages.append({"role": "assistant", "content": content})
     messages.append({
         "role": "user",
         "content": f"Tool {tool_name} returned:\n{result}\n\nUse this result to answer the user's request."
     })
 
-# Second call: let the model produce the final answer from the tool result.
+    # Second call: let the model produce the final answer from the tool result.
     response = client.chat.completions.create(
         model=model,
         max_tokens=1024,
@@ -197,13 +197,13 @@ def execute_single_call(
 
 
 if __name__ == "__main__":
-# Initialize the client.
+    # Initialize the client.
     client = OpenAI(
         api_key=os.getenv("LLM_API_KEY"),
         base_url=os.getenv("LLM_BASE_URL")
     )
 
-# Define tool functions.
+    # Define tool functions.
     def get_current_time() -> str:
         """Return the current local date and time."""
         return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -219,7 +219,7 @@ if __name__ == "__main__":
         except Exception as e:
             return f"Calculation error: {e}"
 
-# Register tools.
+    # Register tools.
     tools = [
         {
             "name": "get_current_time",
@@ -244,7 +244,7 @@ if __name__ == "__main__":
         "calculate": calculate,
     }
 
-# Demo questions.
+    # Demo questions.
     questions = [
         "What time is it?",
         "Calculate (123 + 456) * 2.",

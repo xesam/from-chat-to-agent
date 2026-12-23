@@ -32,7 +32,7 @@ def delegate_research(task: str) -> str:
         nonlocal chars_read
         content = read_doc(filename)
         chars_read += len(content)
-        print(f"  [sub-agent] Read {filename}（{len(content)} characters）")
+        print(f"  [sub-agent] Read {filename}({len(content)} characters)")
         return content
 
     # Create a fresh sub-agent for each delegation so it starts without parent conversation history.
@@ -44,7 +44,7 @@ def delegate_research(task: str) -> str:
 
     print(f"  [sub-agent] Task: {task}")
     result = sub_agent.run(task)
-    print(f"  [sub-agent] Done: read {chars_read} characters，交回主 Agent {len(result)} characters")
+    print(f"  [sub-agent] Done: read {chars_read} characters and returned to the parent agent {len(result)} characters")
     return result
 
 

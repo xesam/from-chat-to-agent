@@ -173,7 +173,7 @@ class SkillEnabledAgentLoop(AgentLoop):
             },
             {
                 "name": "activate_skill",
-                "description": "Activate a Skill. 来获得特定领域的能力",
+                "description": "Activate a Skill to gain its domain-specific behavior",
                 "parameters": {
                     "skill_name": {
                         "type": "str",

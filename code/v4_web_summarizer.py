@@ -105,4 +105,4 @@ if __name__ == "__main__":
 
         print("AI: (processing...)")
         result = agent.run(user_input)
-        print(f"AI：{result}")
+        print(f"AI: {result}")
